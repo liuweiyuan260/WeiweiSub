@@ -1,0 +1,165 @@
+# WeiweiSub 字幕工作台
+
+> 一个本机离线运行、深色定制的跨平台字幕工作台：**Windows 桌面应用** + **Android 应用**。
+> 从「导入 / 录音 → 本地识别 → 字幕编辑 → 样式调整 → Qwen 校对 → FFmpeg 烧录 → 多格式导出」全链路在本机完成；不上传音视频、不需要账号，只有首次下载 ASR 模型时联网。
+
+- 仓库：<https://github.com/liuweiyuan260/WeiweiSub>
+- 最新发布：<https://github.com/liuweiyuan260/WeiweiSub/releases/latest>
+- 当前版本：**Windows 1.1.0** / **Android 1.0.2**（同属 Release `v1.1.0`）
+
+## 下载
+
+| 平台 | 安装包 | 大小 | SHA-256 |
+| --- | --- | --- | --- |
+| Windows 10/11 x64 | [WeiweiSub-Setup-1.1.0.exe](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/WeiweiSub-Setup-1.1.0.exe) | 617.5 MiB（647,483,201 B） | `fa38c36f4879e5d8d0d63a28a8508ea5c904a71140e63835c79b1900eb53d6ff` |
+| Android 7.0+ arm64 | [WeiweiSub-1.0.2.apk](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/WeiweiSub-1.0.2.apk) | 750.1 MiB（786,549,860 B） | `d7e6fdd4f41933edb270e869f96fca3823be7293b6af92818876166e6aab3f9c` |
+
+> 校验文件：[SHA256SUMS.txt](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/SHA256SUMS.txt)。Windows 安装包/Android APK 均为自签名；Windows SmartScreen 提示「未知发布者」时选「更多信息 → 仍要运行」，Android 首次安装需允许「未知来源应用」。
+
+## 截图
+
+以下均为实际测试时截取的界面（Windows 为共享 UI + 真实后端，Android 为 Android 11 模拟器实测）。
+
+| Windows 首页 | Windows 字幕工作台 |
+| --- | --- |
+| ![Windows 首页](docs/screenshots/ui-home-1440.png) | ![Windows 字幕工作台](docs/screenshots/ui-studio-transcribed-1440.png) |
+
+| Windows 存储与路径（v1.1） | Windows 选择位置/迁移 |
+| --- | --- |
+| ![存储与路径](docs/screenshots/ui-settings-storage-1440.png) | ![选择位置](docs/screenshots/ui-storage-picker-1440.png) |
+
+| Windows 样式 | Windows AI 校对结果 |
+| --- | --- |
+| ![样式](docs/screenshots/ui-style-1440.png) | ![AI 校对](docs/screenshots/ui-studio-ai-applied-1440.png) |
+
+| Windows 模型中心 | Windows 导出 |
+| --- | --- |
+| ![模型中心](docs/screenshots/ui-models-1440.png) | ![导出](docs/screenshots/ui-export-1440.png) |
+
+| Windows 烧录 | Windows 真实后端存储页 |
+| --- | --- |
+| ![烧录](docs/screenshots/ui-burn-1440.png) | ![真实存储页](docs/screenshots/win-v11-storage-settings.png) |
+
+| Android 首页（FFmpeg n8.1.2） | Android 导入（SAF → 工作台） |
+| --- | --- |
+| ![Android 首页](docs/screenshots/android-v101-home-fixed.png) | ![Android 导入](docs/screenshots/android-v101-imported.png) |
+
+| Android 识别（SenseVoice） | Android AI 校对（Qwen） |
+| --- | --- |
+| ![Android 识别](docs/screenshots/android-v101-transcribed2.png) | ![Android AI 校对](docs/screenshots/android-v101-ai-review.png) |
+
+更多截图见 [`docs/screenshots/`](docs/screenshots/)。
+
+## 功能
+
+- **本地识别**：sherpa-onnx + ONNX Runtime；应用内下载模型：
+  - SenseVoice Small int8（约 226 MB，推荐主模型；逐字时间戳 + ITN，中/英/日/韩/粤）
+  - Paraformer 中文 int8（约 216 MB；无标点/无 ITN/无时间戳，适合纯中文口播）
+  - Whisper Base int8（约 153 MB；多语种，中文可能输出繁体）
+  - Silero VAD 随包内置；模型下载支持进度、取消、断点续传与 SHA-256 校验。
+- **Qwen3.5-0.8B 本地校对**：随安装包/APK 内置，无需应用内下载；逐条修正错别字与标点，展示前/后对照，默认不静默改写，可校验、回退、撤销。
+- **字幕编辑与样式**：逐句编辑、时间轴/波形、字号/字体/描边/底框/位置/行高/对齐，实时预览；ASS 导出与烧录共用样式。
+- **FFmpeg 烧录**：Windows 内置 FFmpeg 7.1（libass/libx264）；Android 使用 FFmpegKit 8.1.7（FFmpeg n8.1.2、libass/fontconfig、libopenh264，16KB 页对齐），支持进度与取消。
+- **多格式导出**：SRT / VTT / ASS / TXT / LRC；TXT 可选时间戳/说话人；Android 导出到 `Download/WeiweiSub`，烧录到 `Movies/WeiweiSub`。
+- **深色自绘界面**：Windows 为 C++20 Win32 无边框窗口 + 内嵌 WebView2（独立桌面应用，不是浏览器）；Android 为 Kotlin WebView 壳 + 本机 HTTP 服务；两端共享同一套自绘 web UI（无 CDN/外链/第三方前端库）。
+- **Windows v1.1 存储路径可配置**：模型、录音、导出、烧录视频目录可改到 D 盘等；< 8 GiB 低空间提示与一键迁移；模型下载/导出/烧录/迁移前空间校验。详见 [docs/WINDOWS.md](docs/WINDOWS.md)。
+- **Windows 1.1.0**：安装向导中/英、安装目录可选；旧版 1.0.0 可直接覆盖升级。
+- **Android 1.0.2**：修复 1.0.0 的 FFmpeg/ASR/Qwen/导出/烧录运行时问题，以及 1.0.1 导出文件名被系统追加 `.txt` 的问题（详见下方更新）。
+
+## 版本更新
+
+### Windows 1.1.0（2026-12-19）
+
+针对 C 盘空间不足，新增 **设置 → 存储与路径**：
+
+- 模型、录音、字幕导出、烧录视频四类大体积目录可改到其他盘；默认仍在 C 盘用户目录。
+- 任一目录所在盘 < 8 GiB 时，首页/设置/模型中心/侧边栏提示，并推荐可用空间最大的非系统盘（如 `D:\WeiweiSub`）；可一键「迁移到推荐位置」或逐项更改/迁移。
+- 迁移前校验目标盘（源大小 + 256 MB），不足则拒绝；模型/导出/视频迁移旧文件，录音仅新录音生效；同名冲突自动改名。
+- 模型下载前检查目标盘（模型大小 + 256 MB）；导出/烧录前检查最低余量；不足时给出可操作的中文错误与更改入口。
+- 安装向导支持简体中文/英文，安装目录可选（`DisableDirPage=no`）；内置 Qwen 与安装目录固定，C 盘紧张时可安装到 D 盘或卸载后重装到 D 盘（用户数据保留）。
+- 细节与验证：[docs/WINDOWS.md](docs/WINDOWS.md)、[docs/QA_REPORT.md](docs/QA_REPORT.md)（存储专项 214/214、独立 E2E 45/45、旧回归 29/29）。
+
+### Android 1.0.2（2026-12-19）
+
+1.0.1 修复（用户真机反馈「FFmpeg unknown / 导入媒体失败：com.arthenica.ffmpegkit.FFmpegKitConfig」）：
+
+- 补 `smart-exception-java/common 0.2.1`（AAR 不自带，`FFmpegKitConfig` 初始化失败的根因；与鸿蒙无关，任何 Android 设备都会中）；
+- FFmpegKit 6.0-2.LTS → 维护版 **8.1.7**（同 API，FFmpeg n8.1.2，16KB 页对齐，含 libopenh264）；
+- 烧录移除不存在的 `libx264`，改 `libopenh264`（失败回退 `mpeg4`）；
+- 修复 sherpa-onnx 把文件模型当 assets 校验导致的 VAD/ASR 加载失败；
+- 修复 Qwen 原生 `applyChatTemplate` 崩溃（改手写 ChatML，与 Windows 一致）；
+- 修复 Android 11 MediaStore 导出 SRT/VTT 失败。
+
+1.0.2 修复：
+
+- 导出文件名被系统追加 `.txt`（`名字.srt.txt` → `名字.srt`）：1.0.1 为绕过 `Download` 限制把字幕 MIME 写成 `text/plain`，被 MediaProvider 强制补 `.txt`；现改为 TXT 保持 `text/plain`，SRT/VTT/ASS/LRC 用 `application/octet-stream` 保留原后缀，并回读 MediaStore 实际文件名。
+- 实测（Android 11 x86_64 模拟器）：FFprobe/波形/SenseVoice ASR（3 段 3 条）、Qwen 校对（2/2、3/3）、五种导出（`.srt/.vtt/.txt/.ass/.lrc`）、libopenh264+libass 烧录、SAF 导入 UI、重名 `(2)` 与中文/空格名全部通过；44 项 JVM 单测通过。
+
+> 旧 1.0.0/1.0.1 已导出的 `*.srt.txt` 不会自动改名，删除后重新导出即可。详见 [docs/ANDROID.md §11](docs/ANDROID.md)。
+
+## 安装与使用
+
+### Windows
+
+1. 关闭正在运行的旧版，运行 `WeiweiSub-Setup-1.1.0.exe`；安装目录页可选 `D:\Programs\WeiweiSub`（默认 `%LOCALAPPDATA%\Programs\WeiweiSub`），按用户安装、无需管理员权限。
+2. 启动 WeiweiSub（独立桌面窗口）。C 盘空间不足时：**设置 → 存储与路径** → 「迁移到推荐位置」或逐项「更改位置」。
+3. 进入 **模型中心** 下载至少一个识别模型（推荐 SenseVoice，约 226 MB）；Qwen 已内置。
+4. 首页导入音视频/录音 → 识别 → 编辑 → AI 校对 → 样式 → 烧录 → 导出。
+5. 卸载：设置 → 应用 → WeiweiSub 或安装目录 `unins000.exe`；用户数据、模型、设置与作品保留。
+
+### Android
+
+1. 安装 `WeiweiSub-1.0.2.apk`（Android 7.0+，arm64，推荐 8 GB+ 内存）；可覆盖 1.0.0/1.0.1，模型与项目保留。
+2. 模型中心下载识别模型；Qwen 已内置；设置页只读展示路径（模型在应用私有目录，导出/视频在 `Download/WeiweiSub`、`Movies/WeiweiSub`）。
+3. 导入（系统文件选择器复制到私有目录）/录音 → 识别 → 编辑/AI 校对/样式/烧录/导出。
+4. 导出/烧录文件在系统 Downloads/WeiweiSub、Movies/WeiweiSub，可在结果页打开/分享。
+
+## 从源码构建
+
+仓库包含两端源码、共享 `web/`、Android 依赖 AAR（`android/app/libs/`，约 135 MB）和文档；**不包含** Qwen 模型（755 MB）、ASR 模型（约 600 MB）、Windows 运行时二进制（FFmpeg/sherpa/ORT/Qwen）与工具链（Zig/Inno Setup）；这些在 [docs/WINDOWS_TOOLCHAIN.md](docs/WINDOWS_TOOLCHAIN.md)、[docs/ANDROID.md](docs/ANDROID.md) 中有获取与构建说明。
+
+- **Android**：JDK 21 + Android SDK 35 + Gradle 8.9。把 Qwen 13 文件放到项目根的 `_models/qwen/cpu/`（Android 构建脚本会同步到 APK assets；勿提交到 git），然后：
+  ```powershell
+  cd android
+  gradle :app:testDebugUnitTest -PskipQwen=true --offline
+  gradle :app:assembleRelease --offline   # 需 android/keystore.properties + 自备 keystore
+  ```
+  debug 包（含 x86_64，可用模拟器）用 `gradle :app:assembleDebug -PskipQwen=true`。
+- **Windows**：C++20 + `zig c++`（MinGW-w64 目标）+ vendored WebView2 + Inno Setup 6.4.3；`_third/win/` 放 FFmpeg 7.1、sherpa-onnx 2.0.1、ONNX Runtime 1.32、GenAI 0.20、Qwen，`_models/qwen/cpu/` 放 Qwen；详见 [docs/WINDOWS.md](docs/WINDOWS.md) 与 [docs/WINDOWS_TOOLCHAIN.md](docs/WINDOWS_TOOLCHAIN.md)。
+- 本仓库不包含发布签名私钥与密码（`android/keys/`、`keystore.properties` 已被忽略）；`android/keystore.properties.example` 为模板。
+
+## 模型与隐私
+
+- 所有识别、校对、烧录均在本机完成；应用不上传音视频、不需要账号。
+- Qwen3.5-0.8B（Apache-2.0）随包内置；ASR 模型不随包，首次使用需从模型源下载（默认 hf-mirror，失败回退 huggingface；支持校验/续传）。
+- Qwen 0.8B 纠错能力有限（评测 28 条命中 14/28：标点 8/8、同音字 4/14），界面提供前后对照、校验、回退、撤销，不要当作全自动校对。
+- ASR 模型差异：SenseVoice 带逐字时间戳/ITN；Paraformer 无标点/无 ITN/无时间戳；Whisper Base 中文可能繁体。
+- 模型清单与 SHA-256：[tools/model_registry.json](tools/model_registry.json)、[docs/MODELS.md](docs/MODELS.md)。
+
+## 已知限制
+
+- v1 不做说话人分离、翻译、批量队列、DaVinci/Premiere 集成、云同步/自动更新。
+- Android 真机：1.0.1 的 FFmpeg/ASR/Qwen 已由用户在华为鸿蒙（卓易通）确认可用；1.0.2 的导出后缀修复在 Android 11 x86_64 模拟器验证，真机上的导出后缀、触摸选择文件、真实麦克风录音、分享/打开、真机下载模型仍建议复测。
+- Android `libmat.so`（onnxruntime-genai 0.20）仍为 4KB 页对齐；16KB 页设备上仅 Qwen 可能加载失败（FFmpeg/ASR 已 16KB 对齐）。
+- 原生文件夹选择器（Windows `IFileOpenDialog`）、WebView2 窗口交互、完整安装/卸载需在普通桌面点验；Windows 1.0 已由用户真实运行，1.1 沿用同一安装/窗口工程并新增存储页。
+- Windows 安装包/Android APK 未使用商业代码签名；无自动更新。
+- 更多细节与验收项：[docs/QA_REPORT.md](docs/QA_REPORT.md)、[docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)。
+
+## 仓库结构
+
+```text
+weiweiSub/
+├─ windows/        C++20 Win32/WebView2 宿主、存储/API/烧录/Qwen 实现、Inno Setup 安装脚本
+├─ android/        Kotlin 工程（WebView 壳、本机 HTTP、sherpa/FFmpegKit/GenAI JNI）
+├─ web/            两端共享的自绘界面（无外部依赖）
+├─ docs/           架构、API、模型、UI、平台实现、验收、QA 与测试截图
+├─ tests/          识别/校对/存储/字幕切分测试与参考实现、样本音频
+├─ tools/          model_registry.json 与辅助脚本
+└─ README.md / LICENSE / THIRD_PARTY_NOTICES.md
+```
+
+详细文档：[架构](docs/ARCHITECTURE.md) · [API 契约](docs/API.md) · [模型](docs/MODELS.md) · [UI](docs/UI.md) · [Windows](docs/WINDOWS.md) · [Android](docs/ANDROID.md) · [QA 报告](docs/QA_REPORT.md) · [验收](docs/ACCEPTANCE.md)。
+
+## 许可
+
+本项目代码以 **Apache License 2.0** 发布，见 [LICENSE](LICENSE)；第三方组件（sherpa-onnx、ONNX Runtime / GenAI、Qwen3.5-0.8B、FFmpeg / FFmpegKit、libass、fontconfig、libopenh264、smart-exception、webview/webview、Inno Setup 等）的许可与归属见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

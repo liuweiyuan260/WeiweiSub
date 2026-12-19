@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#07090D">
+  <meta name="description" content="WeiweiSub —— 把声音，变成字幕。本地离线运行的 AI 字幕工作台。">
+  <title>WeiweiSub · 把声音，变成字幕。</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="app.css">
+  <script src="demo.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body class="is-booting">
+  <!-- Inline icon sprite: 1.75px stroke, 24px grid, no icon fonts, no external requests -->
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.6 10.4 12 3.7l8.4 6.7V19.4a.9.9 0 0 1-.9.9h-4.6v-6.2H9.1v6.2H4.5a.9.9 0 0 1-.9-.9V10.4Z"/></symbol>
+    <symbol id="i-captions" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3.2"/><path d="M6.8 10.4h4M6.8 13.8h6.6M14.2 10.4h3M14.2 13.8h3"/></symbol>
+    <symbol id="i-audio-lines" viewBox="0 0 24 24"><path d="M4 10.2v3.6M8 7.2v9.6M12 4.2v15.6M16 7.2v9.6M20 10.2v3.6"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.8 2-1.8 0-.55-.28-1.03-.66-1.4-.38-.38-.6-.82-.6-1.32 0-1 .8-1.8 1.8-1.8h1.86A3.6 3.6 0 0 0 20 11.1C20 6.6 16.4 3 12 3Z"/><path d="M7.4 10.7h.01M9.8 7.4h.01M14 7.2h.01M17 10h.01"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3.1c.45 3.5 4.9 4.8 4.9 9.4a4.9 4.9 0 0 1-9.8 0c0-1.65.8-2.8 1.75-3.9.5.85 1.3 1.25 2.1 1.25-.6-2.4-.3-4.9 1.05-6.75Z"/><path d="M12 20.9a2.3 2.3 0 0 0 2.3-2.3c0-1.5-2.3-3.4-2.3-3.4s-2.3 1.9-2.3 3.4A2.3 2.3 0 0 0 12 20.9Z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.6v11.2M7.6 10.5 12 14.9l4.4-4.4M4 17.4v1.8a1.3 1.3 0 0 0 1.3 1.3h13.4a1.3 1.3 0 0 0 1.3-1.3v-1.8"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.4V4.2M7.6 8.5 12 4.1l4.4 4.4M4 17.4v1.8a1.3 1.3 0 0 0 1.3 1.3h13.4a1.3 1.3 0 0 0 1.3-1.3v-1.8"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 2.9 20 7.2v9.6L12 21.1 4 16.8V7.2L12 2.9Z"/><path d="M4.3 7.4 12 11.8l7.7-4.4M12 11.8v9.2"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h7.6M16.2 7H20M4 12h2.6M10.6 12H20M4 17h9.8M18.4 17H20"/><circle cx="14" cy="7" r="2.2"/><circle cx="8.6" cy="12" r="2.2"/><circle cx="16.4" cy="17" r="2.2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.2 5.1v13.8a.8.8 0 0 0 1.2.7l11-6.9a.8.8 0 0 0 0-1.4l-11-6.9a.8.8 0 0 0-1.2.7Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.4" y="4.8" width="4" height="14.4" rx="1.5" fill="currentColor" stroke="none"/><rect x="13.6" y="4.8" width="4" height="14.4" rx="1.5" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M6.5 5.2v13.6"/><path d="M18.6 6.1 10 12l8.6 5.9V6.1Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M17.5 5.2v13.6"/><path d="M5.4 6.1 14 12l-8.6 5.9V6.1Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6.6 8.6H3.8v6.8h2.8L11 19V5Z"/><path d="M15 9a4.2 4.2 0 0 1 0 6M17.7 6.6a8 8 0 0 1 0 10.8"/></symbol>
+    <symbol id="i-volume-x" viewBox="0 0 24 24"><path d="M11 5 6.6 8.6H3.8v6.8h2.8L11 19V5Z"/><path d="M15.4 9.6 20.4 14.6M20.4 9.6 15.4 14.6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.2v13.6M5.2 12h13.6"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.2 12h13.6"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.6h5V7M6.5 7l.9 12.1a1.5 1.5 0 0 0 1.5 1.4h6.2a1.5 1.5 0 0 0 1.5-1.4L17.5 7M10 11v5.4M14 11v5.4"/></symbol>
+    <symbol id="i-split" viewBox="0 0 24 24"><circle cx="6" cy="6.2" r="2.6"/><circle cx="6" cy="17.8" r="2.6"/><path d="M8.2 7.7 20 17.8M8.2 16.3 20 6.2"/></symbol>
+    <symbol id="i-merge" viewBox="0 0 24 24"><path d="M4 6.2h3.6a4 4 0 0 1 3.2 1.6L14 12M4 17.8h3.6a4 4 0 0 0 3.2-1.6L14 12M14 12h6M17 9l3 3-3 3"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m11 3.6 1.7 4.5 4.5 1.7-4.5 1.7L11 16l-1.7-4.5L4.8 9.8l4.5-1.7L11 3.6Z"/><path d="m18.6 14.6.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9.9-2.3Z"/><path d="M4.6 16.4l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6.6-1.6Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.6 4.6 4.6L19.2 7.2"/></symbol>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="m8.2 12.3 2.6 2.6 5-5.4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9.2 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m6 14.8 6-6 6 6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4 12h15M13.2 6.2 19 12l-5.8 5.8"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M20 12H5M10.8 6.2 5 12l5.8 5.8"/></symbol>
+    <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M8.4 7H17v8.6"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14.2v4.6a1.2 1.2 0 0 1-1.2 1.2H5.2A1.2 1.2 0 0 1 4 18.8V7.2A1.2 1.2 0 0 1 5.2 6H10"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 6.8A1.8 1.8 0 0 1 5.3 5h3.8l2 2.4h7.6a1.8 1.8 0 0 1 1.8 1.8v8A1.8 1.8 0 0 1 18.7 19H5.3a1.8 1.8 0 0 1-1.8-1.8V6.8Z"/></symbol>
+    <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3.5 8.5V6.8A1.8 1.8 0 0 1 5.3 5h3.8l2 2.4h7.6a1.8 1.8 0 0 1 1.8 1.8v1.3M4.4 9.7h16.2a1 1 0 0 1 .95 1.3l-1.8 6.5a2 2 0 0 1-1.9 1.5H4.2a1 1 0 0 1-.96-1.25L4.4 9.7Z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3.6h6.8L18.5 8.3v11.1a1.2 1.2 0 0 1-1.2 1.2H7a1.2 1.2 0 0 1-1.2-1.2V4.8A1.2 1.2 0 0 1 7 3.6Z"/><path d="M13.4 3.6v5h5.1"/></symbol>
+    <symbol id="i-file-text" viewBox="0 0 24 24"><path d="M7 3.6h6.8L18.5 8.3v11.1a1.2 1.2 0 0 1-1.2 1.2H7a1.2 1.2 0 0 1-1.2-1.2V4.8A1.2 1.2 0 0 1 7 3.6Z"/><path d="M13.4 3.6v5h5.1M9 12.2h6M9 15.6h6M9 19h3.4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M5.4 15H4.6A1.6 1.6 0 0 1 3 13.4V4.6A1.6 1.6 0 0 1 4.6 3h8.8A1.6 1.6 0 0 1 15 4.6v.8"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.4a6.5 6.5 0 0 0 13 0M12 17.9V21M8.6 21h6.8"/></symbol>
+    <symbol id="i-record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 7v5.3l3.5 2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 10.8v5.8M12 7.6h.01"/></symbol>
+    <symbol id="i-alert-triangle" viewBox="0 0 24 24"><path d="M12 3.9 3 19.1a1 1 0 0 0 .87 1.5h16.26a1 1 0 0 0 .87-1.5L12 3.9Z"/><path d="M12 9.6v4.6M12 17.4h.01"/></symbol>
+    <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 7.6v5.6M12 16.6h.01"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.4L4 8.4M4 4.4v4h4M4 13a8 8 0 0 0 14.3 4.4L20 15.6M20 19.6v-4h-4"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5.4" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="18.6" r="2.6"/><path d="m8.4 10.8 7.2-4.2M8.4 13.2l7.2 4.2"/></symbol>
+    <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M5.5 12h13"/></symbol>
+    <symbol id="i-maximize" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="1.8"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6.2 6.2 11.6 11.6M17.8 6.2 6.2 17.8"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h11"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="3.4" y="4.6" width="17.2" height="14.8" rx="2.6"/><path d="M7.6 4.6v14.8M16.4 4.6v14.8M3.4 9.4h4.2M3.4 14.6h4.2M16.4 9.4h4.2M16.4 14.6h4.2"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9.2 18V6.2l9.6-2.1v11.6"/><circle cx="6.6" cy="18.2" r="2.6"/><circle cx="16.2" cy="16" r="2.6"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M3.4 12h17.2M12 3.2a14.2 14.2 0 0 1 0 17.6M12 3.2a14.2 14.2 0 0 0 0 17.6"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6.4" y="6.4" width="11.2" height="11.2" rx="2.4"/><rect x="9.8" y="9.8" width="4.4" height="4.4" rx="1"/><path d="M9.4 3.4v3M14.6 3.4v3M9.4 17.6v3M14.6 17.6v3M3.4 9.4h3M3.4 14.6h3M17.6 9.4h3M17.6 14.6h3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.4 19 6.1v5.5c0 4.3-2.9 7.5-7 8.9-4.1-1.4-7-4.6-7-8.9V6.1L12 3.4Z"/><path d="m9 11.7 2.2 2.2 4-4.3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.4" width="14" height="10" rx="2.6"/><path d="M8.2 10.4V8a3.8 3.8 0 0 1 7.6 0v2.4M12 14.4v2.6"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2.9 4.6 13.4h6.1L10 21.1l8.6-10.6h-6.2L13 2.9Z"/></symbol>
+    <symbol id="i-wand" viewBox="0 0 24 24"><path d="M4 20 15.8 8.2M14.2 4.1l.8 2.3 2.3.8-2.3.8-.8 2.3-.8-2.3-2.3-.8 2.3-.8.8-2.3ZM19.6 13.6l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6.6-1.7Z"/></symbol>
+    <symbol id="i-type" viewBox="0 0 24 24"><path d="M4.6 6.6V4.6h14.8v2M12 4.6v14.8M8.8 19.4h6.4"/></symbol>
+    <symbol id="i-align-left" viewBox="0 0 24 24"><path d="M4 6h16M4 10.2h10M4 14.4h16M4 18.6h10"/></symbol>
+    <symbol id="i-align-center" viewBox="0 0 24 24"><path d="M4 6h16M7 10.2h10M4 14.4h16M7 18.6h10"/></symbol>
+    <symbol id="i-align-right" viewBox="0 0 24 24"><path d="M4 6h16M10 10.2h10M4 14.4h16M10 18.6h10"/></symbol>
+    <symbol id="i-bold" viewBox="0 0 24 24"><path d="M7.2 4.4h6a3.7 3.7 0 0 1 0 7.4h-6V4.4ZM7.2 11.8h6.8a3.9 3.9 0 0 1 0 7.8H7.2v-7.8Z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8.6 6.4h11M8.6 12h11M8.6 17.6h11M4.4 6.4h.01M4.4 12h.01M4.4 17.6h.01"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.6" y="6" width="18.8" height="12" rx="2.8"/><path d="M6.6 10h.01M10 10h.01M13.4 10h.01M16.8 10h.01M7.4 14h9.2"/></symbol>
+    <symbol id="i-storage" viewBox="0 0 24 24"><rect x="3.4" y="4.8" width="17.2" height="14.4" rx="2.6"/><path d="M3.4 12h17.2"/><circle cx="7.2" cy="15.6" r="1" fill="currentColor" stroke="none"/><circle cx="10.6" cy="15.6" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M2.6 8.8a15.6 15.6 0 0 1 5.3-3.3M21.4 8.8a15.7 15.7 0 0 0-10.8-4.1M6.2 12.4a10 10 0 0 1 3-1.9M17.8 12.4a10 10 0 0 0-2.5-1.7M9.6 15.9a4.7 4.7 0 0 1 4.8 0M12 19.2h.01M3 3l18 18"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5.5 4h10.1L19.5 8v11.5a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M8 4v5.2h7V4M8 20.5v-6.2h8v6.2"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4.4 19.6 4.9 16 16.2 4.7a1.9 1.9 0 0 1 2.7 0l.4.4a1.9 1.9 0 0 1 0 2.7L8 19.1l-3.6.5ZM14.8 6.1l3.1 3.1"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.2 13.8a4.5 4.5 0 0 0 6.4 0l2.7-2.7a4.5 4.5 0 0 0-6.4-6.4l-1.3 1.3M13.8 10.2a4.5 4.5 0 0 0-6.4 0l-2.7 2.7a4.5 4.5 0 0 0 6.4 6.4l1.3-1.3"/></symbol>
+    <symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6.2" r="2.6"/><circle cx="6" cy="17.8" r="2.6"/><path d="M8.2 7.7 20 17.8M8.2 16.3 20 6.2"/></symbol>
+    <symbol id="i-corner-down-right" viewBox="0 0 24 24"><path d="M5 5v7a4 4 0 0 0 4 4h10M14.5 11.5 19 16l-4.5 4.5"/></symbol>
+    <symbol id="i-corner-up-left" viewBox="0 0 24 24"><path d="M19 19v-7a4 4 0 0 0-4-4H5M9.5 12.5 5 8l4.5-4.5"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.2" y="6.2" width="11.6" height="11.6" rx="2.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.6 12S6.1 5.8 12 5.8 21.4 12 21.4 12 17.9 18.2 12 18.2 2.6 12 2.6 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.2 21 8l-9 4.8L3 8l9-4.8ZM3 12.2l9 4.8 9-4.8M3 16.4l9 4.8 9-4.8"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 4.2v15.6M6 13.8l6 6 6-6"/></symbol>
+    <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/></symbol>
+  </svg>
+
+  <div class="app" id="app">
+    <header class="titlebar" id="titlebar">
+      <div class="titlebar-brand">
+        <img class="brand-mark" src="assets/logo-mark.svg" alt="" width="26" height="26" draggable="false">
+        <span class="wordmark" aria-label="WeiweiSub"><span class="wm-a">Weiwei</span><span class="wm-b">Sub</span></span>
+        <span class="titlebar-tag">字幕工作台</span>
+      </div>
+      <div class="titlebar-center" id="titlebar-center"></div>
+      <div class="win-controls" role="group" aria-label="窗口控制">
+        <button class="win-btn" type="button" data-win="minimize" aria-label="最小化" data-tip="最小化">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-minimize"/></svg>
+        </button>
+        <button class="win-btn" type="button" data-win="maximize" aria-label="最大化" data-tip="最大化 / 还原">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-maximize"/></svg>
+        </button>
+        <button class="win-btn win-close" type="button" data-win="close" aria-label="关闭" data-tip="关闭窗口">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-close"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="shell">
+      <aside class="sidebar" id="sidebar" aria-label="主导航">
+        <div class="side-scroll">
+          <p class="side-label"><span>创作</span><span class="side-label-line"></span></p>
+          <nav class="side-nav">
+            <a class="nav-item" href="#/home" data-route="home">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-home"/></svg>
+              <span class="nav-text">工作台</span>
+            </a>
+            <a class="nav-item" href="#/studio" data-route="studio">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-captions"/></svg>
+              <span class="nav-text">字幕工作台</span>
+              <span class="nav-badge" id="nav-cue-count" hidden></span>
+            </a>
+            <a class="nav-item" href="#/style" data-route="style">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-palette"/></svg>
+              <span class="nav-text">字幕样式</span>
+            </a>
+            <a class="nav-item" href="#/burn" data-route="burn">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-flame"/></svg>
+              <span class="nav-text">烧录</span>
+            </a>
+            <a class="nav-item" href="#/export" data-route="export">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-download"/></svg>
+              <span class="nav-text">导出</span>
+            </a>
+          </nav>
+          <p class="side-label"><span>资源</span><span class="side-label-line"></span></p>
+          <nav class="side-nav">
+            <a class="nav-item" href="#/models" data-route="models">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-cube"/></svg>
+              <span class="nav-text">模型中心</span>
+              <span class="nav-dot" id="nav-models-dot" hidden></span>
+            </a>
+            <a class="nav-item" href="#/settings" data-route="settings">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-settings"/></svg>
+              <span class="nav-text">设置</span>
+            </a>
+          </nav>
+        </div>
+        <div class="side-foot" id="side-foot"></div>
+      </aside>
+
+      <div class="main-wrap">
+        <div class="mobile-bar" id="mobile-bar">
+          <a class="m-brand" href="#/home" aria-label="WeiweiSub 工作台">
+            <img src="assets/logo-mark.svg" alt="" width="26" height="26" draggable="false">
+            <span class="wordmark"><span class="wm-a">Weiwei</span><span class="wm-b">Sub</span></span>
+          </a>
+          <span class="m-page" id="m-page">工作台</span>
+          <div class="m-bar-right">
+            <span id="m-demo-pill"></span>
+            <button class="icon-btn m-menu-btn" type="button" data-act="open-drawer" aria-label="打开菜单">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-menu"/></svg>
+            </button>
+          </div>
+        </div>
+        <div id="banner-root"></div>
+        <main class="view" id="view" tabindex="-1"></main>
+      </div>
+    </div>
+
+    <nav class="tabbar" id="tabbar" aria-label="底部导航">
+      <a class="tab" href="#/home" data-tab="home">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-home"/></svg>
+        <span>工作台</span>
+      </a>
+      <a class="tab" href="#/studio" data-tab="studio">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-captions"/></svg>
+        <span>字幕</span>
+      </a>
+      <a class="tab" href="#/style" data-tab="style">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-palette"/></svg>
+        <span>样式</span>
+      </a>
+      <a class="tab" href="#/burn" data-tab="burn">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-flame"/></svg>
+        <span>烧录</span>
+      </a>
+      <button class="tab" type="button" data-act="open-drawer" data-tab="more">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-menu"/></svg>
+        <span>更多</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="drawer-root"></div>
+  <div id="offline-root"></div>
+  <div id="modal-root"></div>
+  <div id="popover-root"></div>
+  <div id="toast-root" class="toast-root" role="region" aria-label="通知" aria-live="polite"></div>
+  <div id="tooltip-root" class="tooltip-root" aria-hidden="true"></div>
+</body>
+</html>

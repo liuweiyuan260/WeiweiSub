@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="WeiweiSub 标志">
+  <defs>
+    <linearGradient id="ww-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#161F30"/>
+      <stop offset="0.55" stop-color="#0C111C"/>
+      <stop offset="1" stop-color="#080B12"/>
+    </linearGradient>
+    <linearGradient id="ww-wave" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#5EEAD4"/>
+      <stop offset="0.52" stop-color="#7FE3E6"/>
+      <stop offset="1" stop-color="#7C8CFF"/>
+    </linearGradient>
+    <radialGradient id="ww-glow" cx="0.22" cy="0.12" r="0.95">
+      <stop offset="0" stop-color="#5EEAD4" stop-opacity="0.34"/>
+      <stop offset="0.5" stop-color="#7C8CFF" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#0C111C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ww-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="ww-line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#F6F8FC"/>
+      <stop offset="1" stop-color="#C9D2E0"/>
+    </linearGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="17" fill="url(#ww-bg)"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="17" fill="url(#ww-glow)"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="17" fill="none" stroke="url(#ww-rim)" stroke-width="1.4"/>
+  <g fill="url(#ww-wave)">
+    <rect x="9.2" y="21.5" width="4.2" height="9" rx="2.1"/>
+    <rect x="16.2" y="18" width="4.2" height="16" rx="2.1"/>
+    <rect x="23.2" y="13.5" width="4.2" height="25" rx="2.1"/>
+    <rect x="30.2" y="10" width="4.2" height="32" rx="2.1"/>
+    <rect x="37.2" y="14.5" width="4.2" height="23" rx="2.1"/>
+    <rect x="44.2" y="18.5" width="4.2" height="15" rx="2.1"/>
+    <rect x="51.2" y="22" width="4.2" height="8" rx="2.1"/>
+  </g>
+  <rect x="13.5" y="43.5" width="37" height="4.2" rx="2.1" fill="url(#ww-line)" opacity="0.96"/>
+  <rect x="13.5" y="51" width="23" height="4.2" rx="2.1" fill="url(#ww-wave)" opacity="0.9"/>
+</svg>

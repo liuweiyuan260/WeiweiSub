@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WeiweiSub · Android 本机服务</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #07090D; color: #E9EDF4;
+    font-family: -apple-system, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+  body { display: flex; align-items: center; justify-content: center; padding: 28px 20px; }
+  .card { width: min(560px, 100%); border: 1px solid rgba(255,255,255,.08); border-radius: 24px;
+    background: linear-gradient(165deg, #121722 0%, #0B0E15 62%, #0A0C12 100%); padding: 30px 26px 24px;
+    box-shadow: 0 30px 80px -20px rgba(0,0,0,.8); position: relative; overflow: hidden; }
+  .card::before { content: ""; position: absolute; width: 280px; height: 280px; right: -90px; top: -120px;
+    background: radial-gradient(circle, rgba(124,92,255,.32), transparent 65%); pointer-events: none; }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .mark { width: 44px; height: 44px; border-radius: 13px; background: #0E1118; border: 1px solid rgba(255,255,255,.08);
+    display: flex; align-items: end; justify-content: center; gap: 3px; padding-bottom: 10px; }
+  .mark i { width: 5px; border-radius: 3px; display: block; }
+  .mark i:nth-child(1) { height: 9px; background: #fff; }
+  .mark i:nth-child(2) { height: 17px; background: #5EEAD4; }
+  .mark i:nth-child(3) { height: 23px; background: #7C5CFF; }
+  .mark i:nth-child(4) { height: 15px; background: #5EEAD4; }
+  .mark i:nth-child(5) { height: 8px; background: #fff; }
+  h1 { font-size: 21px; margin: 0; letter-spacing: .2px; }
+  h1 small { font-size: 11px; color: #7E8899; font-weight: 500; margin-left: 8px; letter-spacing: .06em; }
+  .sub { color: #9AA4B5; font-size: 13px; line-height: 1.7; margin: 0 0 20px; }
+  .rows { display: grid; gap: 8px; }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 10px 13px;
+    border: 1px solid rgba(255,255,255,.06); border-radius: 12px; background: rgba(255,255,255,.025); font-size: 12.5px; }
+  .row span { color: #8B94A6; }
+  .row b { font-weight: 600; }
+  .ok { color: #5EEAD4; } .bad { color: #FF8A8A; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
+    background: rgba(94,234,212,.1); color: #9BF8EC; font-size: 11px; border: 1px solid rgba(94,234,212,.2); margin-bottom: 18px; }
+  .pill i { width: 6px; height: 6px; border-radius: 50%; background: #5EEAD4; box-shadow: 0 0 8px #5EEAD4; }
+  .note { margin-top: 18px; font-size: 11.5px; color: #6C7688; line-height: 1.7; }
+  code { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 11px; color: #B9C2D0; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">
+      <div class="mark"><i></i><i></i><i></i><i></i><i></i></div>
+      <h1>WeiweiSub<small>ANDROID HOST</small></h1>
+    </div>
+    <div class="pill"><i></i> 本机服务运行中 · 离线可用</div>
+    <p class="sub">当前安装包未包含共享 Web 界面资源（开发用壳包），本页是本机 API 的状态占位页。正式安装包会加载完整的 WeiweiSub 字幕工作台。</p>
+    <div class="rows" id="rows">
+      <div class="row"><span>服务地址</span><b id="addr">—</b></div>
+      <div class="row"><span>版本 / 平台</span><b id="ver">—</b></div>
+      <div class="row"><span>离线识别 ASR</span><b id="asr">—</b></div>
+      <div class="row"><span>Qwen 本地校对</span><b id="qwen">—</b></div>
+      <div class="row"><span>FFmpeg 烧录</span><b id="ffmpeg">—</b></div>
+      <div class="row"><span>模型目录</span><b id="models" style="font-size:11px;max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</b></div>
+    </div>
+    <p class="note">本机 API 已就绪：<code>GET /api/health</code> · <code>GET /api/models</code> · <code>POST /api/transcribe</code> · <code>POST /api/burn</code> · <code>POST /api/export</code>。若需开发联调，可将 <code>weiweiSub/web/</code> 重新打包后安装。</p>
+  </main>
+<script>
+  (function () {
+    function $(id) { return document.getElementById(id); }
+    function set(id, text, cls) { var el = $(id); if (!el) return; el.textContent = text; el.className = cls || ''; }
+    async function refresh() {
+      try {
+        var res = await fetch('/api/health', { cache: 'no-store' });
+        var h = await res.json();
+        set('addr', location.origin);
+        set('ver', (h.version || '1.0.0') + ' / ' + (h.platform || 'android'));
+        var c = h.capabilities || {};
+        set('asr', c.asr ? '可用' : '不可用', c.asr ? 'ok' : 'bad');
+        set('qwen', (h.qwen && h.qwen.ready) ? '就绪 · ' + ((h.qwen && h.qwen.bundled) ? '随包内置' : '已解压') : '不可用', (h.qwen && h.qwen.ready) ? 'ok' : 'bad');
+        set('ffmpeg', (h.ffmpeg && h.ffmpeg.available) ? 'FFmpeg ' + (h.ffmpeg.version || '') : '不可用', (h.ffmpeg && h.ffmpeg.available) ? 'ok' : 'bad');
+        set('models', (h.paths && h.paths.modelsDir) || '—');
+      } catch (e) {
+        set('addr', '连接失败：' + (e && e.message ? e.message : e), 'bad');
+      }
+    }
+    refresh();
+    setInterval(refresh, 2000);
+  })();
+</script>
+</body>
+</html>

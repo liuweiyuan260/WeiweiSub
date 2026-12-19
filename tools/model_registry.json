@@ -1,0 +1,275 @@
+{
+  "schema": 1,
+  "baseUrls": [
+    "https://hf-mirror.com",
+    "https://huggingface.co"
+  ],
+  "defaultModelId": "sensevoice",
+  "vad": {
+    "name": "silero_vad.onnx",
+    "repoPath": "onnx-community/silero-vad/resolve/main/onnx/model.onnx",
+    "repo": "onnx-community/silero-vad",
+    "revision": "e71cae966052b992a7eca6b17738916ce0eca4ec",
+    "sizeBytes": 2243022,
+    "sha256": "a4a068cd6cf1ea8355b84327595838ca748ec29a25bc91fc82e6c299ccdc5808",
+    "bundled": true,
+    "license": "MIT",
+    "notes": "随安装包内置（不联网下载）；与本地 D:\\astrbot-voice-libs\\sensevoice\\silero_vad.onnx 逐字节一致（size/sha256 均匹配），HF 上 onnx-community/silero-vad 的 onnx/model.onnx 为同文件。Android 工程 assets/models/silero_vad.onnx 为同一副本。"
+  },
+  "models": [
+    {
+      "id": "sensevoice",
+      "name": "SenseVoice Small",
+      "subtitle": "主模型 · 中英日韩粤",
+      "description": "多语种离线识别，速度快、标点完整、自带逐字时间戳；支持中/英/日/韩/粤，适合大多数视频。",
+      "languages": [
+        "zh",
+        "en",
+        "ja",
+        "ko",
+        "yue"
+      ],
+      "tags": [
+        "主模型",
+        "推荐"
+      ],
+      "sizeBytes": 239549735,
+      "default": true,
+      "license": "FunASR Model License 1.1",
+      "repo": "csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17",
+      "revision": "2365baeacb507f821a0c8120fcee3d484dba7a07",
+      "engine": "sherpa-onnx 2.0.1 offline",
+      "installDir": "models/sensevoice",
+      "capabilities": {
+        "tokenTimestamps": true,
+        "itn": true,
+        "languageAuto": true,
+        "punctuation": true
+      },
+      "files": [
+        {
+          "name": "model.int8.onnx",
+          "repoPath": "csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/main/model.int8.onnx",
+          "sizeBytes": 239233841,
+          "sha256": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51"
+        },
+        {
+          "name": "tokens.txt",
+          "repoPath": "csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/main/tokens.txt",
+          "sizeBytes": 315894,
+          "sha256": "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"
+        }
+      ]
+    },
+    {
+      "id": "paraformer",
+      "name": "Paraformer 中文",
+      "subtitle": "中文/英文 · 语速快",
+      "description": "阿里达摩院 Paraformer 中文离线模型，中文识别准确、语速快；输出无标点、不做数字规整（ITN），无逐字时间戳（按字符比例分配）；支持中英混读，不支持日韩粤。",
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "tags": [
+        "中文",
+        "快速"
+      ],
+      "sizeBytes": 227405559,
+      "default": false,
+      "license": "Apache-2.0",
+      "repo": "csukuangfj/sherpa-onnx-paraformer-zh-2024-03-09",
+      "revision": "906992d326ebf0c5171cde675aa0902be9e5bc6c",
+      "engine": "sherpa-onnx 2.0.1 offline",
+      "installDir": "models/paraformer",
+      "capabilities": {
+        "tokenTimestamps": false,
+        "itn": false,
+        "languageAuto": false,
+        "punctuation": false
+      },
+      "files": [
+        {
+          "name": "model.int8.onnx",
+          "repoPath": "csukuangfj/sherpa-onnx-paraformer-zh-2024-03-09/resolve/main/model.int8.onnx",
+          "sizeBytes": 227330205,
+          "sha256": "90bc03034ae1bef9575f8cc798cd1519c8be8aa9e8b458a033e32017ff4d584c"
+        },
+        {
+          "name": "tokens.txt",
+          "repoPath": "csukuangfj/sherpa-onnx-paraformer-zh-2024-03-09/resolve/main/tokens.txt",
+          "sizeBytes": 75354,
+          "sha256": "6c0e3b35cece259829e6cb5b8d90d13db88f61ea3a2953d11898e4b2bfd7a2e2"
+        }
+      ]
+    },
+    {
+      "id": "whisper-base",
+      "name": "Whisper Base",
+      "subtitle": "多语种 · 通用备选",
+      "description": "OpenAI Whisper Base 离线模型，支持约 99 种语言、中英混读稳定，适合非中英内容；速度较慢，无逐字时间戳（按比例估算）。",
+      "languages": [
+        "zh",
+        "en",
+        "ja",
+        "ko",
+        "yue",
+        "fr",
+        "de",
+        "es",
+        "ru"
+      ],
+      "tags": [
+        "多语种",
+        "备选"
+      ],
+      "sizeBytes": 160609290,
+      "default": false,
+      "license": "Apache-2.0",
+      "repo": "csukuangfj/sherpa-onnx-whisper-base",
+      "revision": "bb53ee204431c90d314c1cc08d28d23e5b7927cc",
+      "engine": "sherpa-onnx 2.0.1 offline",
+      "installDir": "models/whisper-base",
+      "capabilities": {
+        "tokenTimestamps": false,
+        "itn": false,
+        "languageAuto": true,
+        "punctuation": true
+      },
+      "files": [
+        {
+          "name": "base-encoder.int8.onnx",
+          "repoPath": "csukuangfj/sherpa-onnx-whisper-base/resolve/main/base-encoder.int8.onnx",
+          "sizeBytes": 29120534,
+          "sha256": "0b8fb1304b6109976038efff5ace81720e00386f3ff6b54ee8c75291ca0a1e11"
+        },
+        {
+          "name": "base-decoder.int8.onnx",
+          "repoPath": "csukuangfj/sherpa-onnx-whisper-base/resolve/main/base-decoder.int8.onnx",
+          "sizeBytes": 130672026,
+          "sha256": "9759d217388a01b3a4c7c15533201067b48ae819c4daafc8624e64b9409dc02d"
+        },
+        {
+          "name": "base-tokens.txt",
+          "repoPath": "csukuangfj/sherpa-onnx-whisper-base/resolve/main/base-tokens.txt",
+          "sizeBytes": 816730,
+          "sha256": "b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126"
+        }
+      ]
+    }
+  ],
+  "qwen": {
+    "name": "Qwen3.5-0.8B",
+    "modelId": "qwen3.5-0.8b",
+    "subtitle": "内置 · 错别字与标点校对",
+    "description": "本地字幕校对模型（错别字/同音字/标点/明显口误），随安装包内置，不联网、不下载。",
+    "bundled": true,
+    "license": "Apache-2.0",
+    "repo": "Prince-1/Qwen3.5-0.8B-Onnx",
+    "repoSubdir": "cpu",
+    "revision": "d00ca26448d92c19b58e53f69cc735f14aa4b9c4",
+    "localDir": "_models/qwen/cpu",
+    "installDir": "models/qwen",
+    "runtime": {
+      "name": "onnxruntime-genai",
+      "version": "0.20.0",
+      "provider": "cpu",
+      "api": "legacy og.Generator (og.Engine rejects type 'qwen3_5')"
+    },
+    "sizeBytes": 754680410,
+    "files": [
+      {
+        "name": "chat_template.jinja",
+        "repoPath": "Prince-1/Qwen3.5-0.8B-Onnx/resolve/main/cpu/chat_template.jinja",
+        "sizeBytes": 8149,
+        "sha256": "119de9f18811a7019b61a3ae5fff3f5ea5e20759cb1bb103ff40d50f5d077c96"
+      },
+      {
+        "name": "config.json",
+        "repoPath": "Prince-1/Qwen3.5-0.8B-Onnx/resolve/main/cpu/config.json",
+        "sizeBytes": 2762,
+        "sha256": "b118b88fa513ef5802c71674d2229911beceee324b78852b096e66dc84113ed4"
+      },
+      {
+        "name": "embedding.onnx",
+        "repoPath": "Prince-1/Qwen3.5-0.8B-Onnx/resolve/main/cpu/embedding.onnx",
+        "sizeBytes": 2804,
+        "sha256": "37ecd2a1ca7cc1c2fdc7d415591a3b95bca277d0e1013268befed4e0e34b46d5"
+      },
+      {
+        "name": "embedding.onnx.data",
+        "repoPath": "Prince-1/Qwen3.5-0.8B-Onnx/resolve/main/cpu/embedding.onnx.data",
+        "sizeBytes": 135135232,
+        "sha256": "715eaa735eae8b4f38d24d03eaf03ecb251f77674b0fc617c15d3aafd85e27e5"
+      },
+      {
+        "name": "genai_config.json",
+        "repoPath": "Prince-1/Qwen3.5-0.8B-Onnx/resolve/main/cpu/genai_config.json",
+        "sizeBytes": 2777,
+        "sha256": "60273e75127f8ecfb4caad035c18970a68f550148cda9153a5c763a2b7d7bbf1"
+      },
+      {
+        "name": "model_config.json",
+        "repoPath": "Prince-1/Qwen3.5-0.8B-Onnx/resolve/main/cpu/model_config.json",
+        "sizeBytes": 415,
+        "sha256": "24901792a3bcc01011d6a80adcae099728dd5e1c6b87641a45d9ddbc9eab7c07"
+      },
+      {
+        "name": "processor_config.json",
+        "repoPath": "Prince-1/Qwen3.5-0.8B-Onnx/resolve/main/cpu/processor_config.json",
+        "sizeBytes": 1607,
+        "sha256": "37d3a2e762be69f63f757b990fef06589caef5711a3bb072e26df76747f0b219"
+      },
+      {
+        "name": "text.onnx",
+        "repoPath": "Prince-1/Qwen3.5-0.8B-Onnx/resolve/main/cpu/text.onnx",
+        "sizeBytes": 481190,
+        "sha256": "db1de98b850ff0825d75326fed52ba5c7b84c01ea21c53ca1ba28108766789f1"
+      },
+      {
+        "name": "text.onnx.data",
+        "repoPath": "Prince-1/Qwen3.5-0.8B-Onnx/resolve/main/cpu/text.onnx.data",
+        "sizeBytes": 539492352,
+        "sha256": "ef430d6a39c83ad3f586fad16adea1eab694178ccbeb59bbc4539b19019a21b8"
+      },
+      {
+        "name": "tokenizer.json",
+        "repoPath": "Prince-1/Qwen3.5-0.8B-Onnx/resolve/main/cpu/tokenizer.json",
+        "sizeBytes": 19989325,
+        "sha256": "06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523"
+      },
+      {
+        "name": "tokenizer_config.json",
+        "repoPath": "Prince-1/Qwen3.5-0.8B-Onnx/resolve/main/cpu/tokenizer_config.json",
+        "sizeBytes": 1227,
+        "sha256": "e5a8c7963253229762539379c0e868fe3dcfc927131c1ede5d933fe04350d09c"
+      },
+      {
+        "name": "vision.onnx",
+        "repoPath": "Prince-1/Qwen3.5-0.8B-Onnx/resolve/main/cpu/vision.onnx",
+        "sizeBytes": 1563210,
+        "sha256": "cc6dea12e96a0d4e22b6bdbe9c1c589002aa28d0bad2c6267302be7778edde32"
+      },
+      {
+        "name": "vision.onnx.data",
+        "repoPath": "Prince-1/Qwen3.5-0.8B-Onnx/resolve/main/cpu/vision.onnx.data",
+        "sizeBytes": 57999360,
+        "sha256": "70c3043c4390e67b287da46110db106ace4c42265c83ab989b7ff52db11b6933"
+      }
+    ],
+    "notes": "bundled with installer; no in-app download. 13 files from repo cpu/; SHA-256 verified against HF LFS oids (large files) and local bytes (small files)."
+  },
+  "totals": {
+    "asrModelsBytes": 627564584,
+    "vadBytes": 2243022,
+    "qwenBytes": 754680410,
+    "downloadOnDemandBytes": 627564584,
+    "bundledBytes": 756923432,
+    "allBytes": 1384488016
+  },
+  "notes": {
+    "urlPattern": "baseUrl + '/' + repoPath (repoPath = '<owner>/<repo>/resolve/main/<path>'); try baseUrls in order.",
+    "installPaths": "ASR: <modelsDir>/<id>/<files[].name>; Qwen: <qwenDir>/<files[].name> (advisory; backends may choose).",
+    "checksums": "sha256: large files = HF LFS oid; small non-LFS files = sha256 of verified downloaded bytes; Qwen all 13 verified locally (LFS oids matched for 7 LFS files).",
+    "vad": "bundled; verify against sizeBytes/sha256 when copying; no network needed."
+  }
+}
