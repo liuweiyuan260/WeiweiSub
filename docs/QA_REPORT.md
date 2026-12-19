@@ -153,6 +153,8 @@ aapt dump badging app-release.apk
 
 **v1.0.2（2026-12-19，用户真机反馈）**：1.0.1 把 SRT/VTT/ASS/LRC 的 MediaStore MIME 统一为 `text/plain` 以绕过 `Download` 限制，Android MediaProvider 的 `FileUtils.splitFileName()` 会按 MIME 强制补 `.txt` → 实际文件变成 `名字.srt.txt`（模拟器实测 `ws_emu_srt (2).srt.txt`、`.vtt.txt`、`.ass.txt`、`.lrc.txt`；TXT/MP4 正常）。1.0.2 修复：TXT 保持 `text/plain`，其余字幕用 `application/octet-stream`（保留文件名），并在插入后回读 MediaStore 实际 `DISPLAY_NAME` 作为 `publicPath`/`fileName`。模拟器实测 `fix_srt.srt`、`fix_vtt.vtt`、`fix_txt.txt`、`fix_ass.ass`、`fix_lrc.lrc` 全部正确；重名 `fix_srt (2).srt`、`fix_srt (3).srt`、`fix_vtt (2).vtt`、含空格/中文 `带 空格.srt` 均正确；release 1.0.2 786,549,860 B / SHA `d7e6fdd4…`，44/44 单测、APK 校验 PASS。旧 1.0.1 已导出的 `*.srt.txt` 不会自动改名，删除后重导即可。
 
+**v1.0.3（2026-12-19，用户真机反馈 + 截图）**：模型中心被长来源 URL 撑宽（移动端 `1fr` 隐含 `min-width:auto`，`.view` 横向裁切），右侧「当前默认/设为默认」被裁切，删除用的垃圾桶图标被挤出屏幕——**不是没有删除功能，是溢出遮挡**。修复：网格 `minmax(0,1fr)`/`min-width:0`；来源改为 `.mc-meta-text` 真正省略号；名称/描述可换行；删除改为带文字「🗑 删除模型」按钮（移动端独占一行）；确认弹窗适配；图标改用 Windows 同款 `app-256.png` 生成 mipmap + 108dp 自适应前景 + `mipmap-anydpi-v26`，移除旧纯色条矢量图标。Android 11 模拟器实测：`#view` scrollWidth=clientWidth=383、document 393=视口 393、无溢出；删除按钮 x=103..185 可见；确认后 `POST /api/models/remove -> 200`、`files/models/` 仅剩 `silero_vad.onnx`、toast「已删除 SenseVoice Small，释放 228 MB」、卡片回到「下载模型」（截图 `android-v103-models-fixed.png`、`-deleted.png`、`android-v103-icon-appinfo.png`）；release 1.0.3 786,769,244 B / SHA `7f698cd1…`，versionCode 4，44/44 单测、APK 校验 PASS。
+
 **仍未验证 / 注意**：真机鸿蒙/卓易通 arm64 复测；SAF 选择器真实点击、真实录音、分享/打开、真机下载；`libmat.so`（GenAI 0.20）仍 4KB 对齐 → 16KB 页设备上 Qwen 可能失败（FFmpeg/ASR 不受影响）；release 仅 arm64，模拟器用 debug 包；模拟器 2GB 内存下 Qwen 2 条约 46s。
 
 ## 5. 通过标准对照

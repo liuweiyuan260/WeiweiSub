@@ -421,3 +421,13 @@ hash 路由（后端/宿主可直接导航）：`#/home`、`#/studio`、`#/style
 - 未在真实 WebView2 窗口点击原生文件夹选择器（沙箱限制）；普通桌面验收项见 `ACCEPTANCE.md` E2.3。
 
 ---
+
+### 12.4 v1.0.3 模型中心：移动端溢出、删除模型与同款图标（2026-12-19）
+
+- **问题**：模型卡「来源」URL 很长；移动端 .model-grid 的 1fr 隐含 min-width:auto，.model-card/.mc-meta 未设 min-width:0，长 URL 把卡片/页面撑宽；.view 的 overflow-x:hidden 又裁掉右侧 → 「当前默认/设为默认」显示不全，删除垃圾桶图标被挤出屏幕。用户截图已确认；**不是缺少删除功能，而是被溢出遮挡**。
+- **UI 修复**：移动端 .model-grid { grid-template-columns: minmax(0, 1fr) }；卡片/元信息/操作区/存储卡 min-width:0；名称、副标题、描述、错误文本 overflow-wrap:anywhere；来源改为 .mc-meta > span > .mc-meta-text（block，overflow:hidden; text-overflow:ellipsis; white-space:nowrap）真正显示省略号；移动端操作区 .mc-actions { flex:1 1 100%; justify-content:flex-start } 独占一行。
+- **删除模型**：ready 卡片按钮由纯图标改为「🗑 删除模型」文字按钮（.mc-del-btn，danger ghost）；点击 openConfirm 弹窗「删除已下载的模型？」→ 取消 / 删除模型；确认后 POST /api/models/remove，清默认偏好、刷新模型；默认模型删除后卡片回到「下载模型」、默认徽标消失。项目/字幕不受影响；本地模型文件被删除，下次需重下。
+- **图标**：Android 启动图标改为与 Windows 相同（windows/resources/app-256.png），由 ndroid/scripts/gen_icons.py 生成 mipmap 与 108dp 自适应前景；非 UI 层，见 docs/ANDROID.md §11.5。
+- **验证**：Android 11 模拟器 #view 横向无溢出（383=383，document 393）；删除按钮 x=103..185 可见；确认删除后 POST /api/models/remove -> 200、iles/models/ 仅剩 silero_vad.onnx、toast「已删除 SenseVoice Small，释放 228 MB」。截图：ndroid-v103-models-fixed.png、ndroid-v103-models-deleted.png、ndroid-v103-icon-appinfo.png、_wip-models-mobile-confirm.png（demo 确认弹窗）。
+- **旧版提示**：1.0.2 的 .view 横向裁切且无横向滚动，删除按钮无法点到；请升级 1.0.3。
+
