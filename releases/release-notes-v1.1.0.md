@@ -19,31 +19,31 @@
 
 | Windows 首页 | Windows 字幕工作台 |
 | --- | --- |
-| ![Windows 首页](https://raw.githubusercontent.com/liuweiyuan260/WeiweiSub/v1.1.0/docs/screenshots/ui-home-1440.png) | ![Windows 字幕工作台](https://raw.githubusercontent.com/liuweiyuan260/WeiweiSub/v1.1.0/docs/screenshots/ui-studio-transcribed-1440.png) |
+| ![Windows 首页](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/windows-home.png) | ![Windows 字幕工作台](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/windows-studio.png) |
 
 | Windows 存储与路径（新） | Windows 迁移/选择位置（新） |
 | --- | --- |
-| ![存储与路径](https://raw.githubusercontent.com/liuweiyuan260/WeiweiSub/v1.1.0/docs/screenshots/ui-settings-storage-1440.png) | ![选择位置](https://raw.githubusercontent.com/liuweiyuan260/WeiweiSub/v1.1.0/docs/screenshots/ui-storage-picker-1440.png) |
+| ![存储与路径](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/windows-storage.png) | ![选择位置](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/windows-picker.png) |
 
 | Windows 样式 | Windows AI 校对 |
 | --- | --- |
-| ![样式](https://raw.githubusercontent.com/liuweiyuan260/WeiweiSub/v1.1.0/docs/screenshots/ui-style-1440.png) | ![AI 校对](https://raw.githubusercontent.com/liuweiyuan260/WeiweiSub/v1.1.0/docs/screenshots/ui-studio-ai-applied-1440.png) |
+| ![样式](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/windows-style.png) | ![AI 校对](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/windows-ai.png) |
 
 | Windows 模型中心 | Windows 导出 |
 | --- | --- |
-| ![模型中心](https://raw.githubusercontent.com/liuweiyuan260/WeiweiSub/v1.1.0/docs/screenshots/ui-models-1440.png) | ![导出](https://raw.githubusercontent.com/liuweiyuan260/WeiweiSub/v1.1.0/docs/screenshots/ui-export-1440.png) |
+| ![模型中心](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/windows-models.png) | ![导出](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/windows-export.png) |
 
 | Windows 烧录 | Android 首页（FFmpeg n8.1.2） |
 | --- | --- |
-| ![烧录](https://raw.githubusercontent.com/liuweiyuan260/WeiweiSub/v1.1.0/docs/screenshots/ui-burn-1440.png) | ![Android 首页](https://raw.githubusercontent.com/liuweiyuan260/WeiweiSub/v1.1.0/docs/screenshots/android-v101-home-fixed.png) |
+| ![烧录](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/windows-burn.png) | ![Android 首页](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/android-home.png) |
 
 | Android 导入（SAF → 工作台） | Android 识别（SenseVoice） |
 | --- | --- |
-| ![Android 导入](https://raw.githubusercontent.com/liuweiyuan260/WeiweiSub/v1.1.0/docs/screenshots/android-v101-imported.png) | ![Android 识别](https://raw.githubusercontent.com/liuweiyuan260/WeiweiSub/v1.1.0/docs/screenshots/android-v101-transcribed2.png) |
+| ![Android 导入](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/android-import.png) | ![Android 识别](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/android-asr.png) |
 
 | Android AI 校对（Qwen） |
 | --- |
-| ![Android AI 校对](https://raw.githubusercontent.com/liuweiyuan260/WeiweiSub/v1.1.0/docs/screenshots/android-v101-ai-review.png) |
+| ![Android AI 校对](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/android-ai.png) |
 
 ## Windows 1.1.0 重点：C 盘空间不足怎么办
 
