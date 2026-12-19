@@ -14,7 +14,7 @@
 | Windows 10/11 x64 | [WeiweiSub-Setup-1.1.0.exe](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/WeiweiSub-Setup-1.1.0.exe) | 617.5 MiB（647,483,201 B） | `fa38c36f4879e5d8d0d63a28a8508ea5c904a71140e63835c79b1900eb53d6ff` |
 | Android 7.0+ arm64 | [WeiweiSub-1.0.2.apk](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/WeiweiSub-1.0.2.apk) | 750.1 MiB（786,549,860 B） | `d7e6fdd4f41933edb270e869f96fca3823be7293b6af92818876166e6aab3f9c` |
 
-> 校验文件：[SHA256SUMS.txt](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/SHA256SUMS.txt)。Windows 安装包/Android APK 均为自签名；Windows SmartScreen 提示「未知发布者」时选「更多信息 → 仍要运行」，Android 首次安装需允许「未知来源应用」。
+> 校验文件：[SHA256SUMS.txt](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.1/SHA256SUMS.txt)。Windows 安装包/Android APK 均为自签名；Windows SmartScreen 提示「未知发布者」时选「更多信息 → 仍要运行」，Android 首次安装需允许「未知来源应用」。
 
 ## 截图
 
@@ -79,6 +79,17 @@
 - 安装向导支持简体中文/英文，安装目录可选（`DisableDirPage=no`）；内置 Qwen 与安装目录固定，C 盘紧张时可安装到 D 盘或卸载后重装到 D 盘（用户数据保留）。
 - 细节与验证：[docs/WINDOWS.md](docs/WINDOWS.md)、[docs/QA_REPORT.md](docs/QA_REPORT.md)（存储专项 214/214、独立 E2E 45/45、旧回归 29/29）。
 
+### Android 1.0.3（2026-12-19）
+
+用户真机反馈模型中心文字溢出、无法删除模型、图标不好看：
+
+- **根因**：模型卡片的长来源 URL 撑宽移动端网格（1fr 隐含 min-width:auto），.view 横向裁切 → 右侧「当前默认/设为默认」显示不全，垃圾桶删除图标被挤出屏幕。**不是没有删除功能，是按钮被溢出遮挡。**
+- **修复**：网格/卡片/元信息 min-width:0；来源 URL 改为 .mc-meta-text 真正省略号；名称/描述任意换行；删除改为带文字「🗑 删除模型」按钮；移动端操作区独占一行；确认弹窗适配 393px。
+- **删除实测**（Android 11 模拟器）：确认后 POST /api/models/remove -> 200；iles/models/ 仅剩 silero_vad.onnx；toast「已删除 SenseVoice Small，释放 228 MB」；卡片回到「下载模型」；默认模型删除后徽标消失（项目/字幕不受影响，下次需重下）。
+- **图标**：gen_icons.py 改为从 windows/resources/app-256.png 生成 mipmap（48–192px）+ 108dp 全幅自适应前景 + mipmap-anydpi-v26（背景 #0B0E14），删除旧纯色条矢量图标；系统 App info 截图确认与 Windows 同款。
+- 模拟器实测：#view 横向 scrollWidth=clientWidth=383、document 393=视口 393，无溢出；删除按钮 x=103..185 完整可见；44 项 JVM 单测通过；release **786,769,244 B / SHA 7f698cd1…**，versionCode 4。
+- 截图：docs/screenshots/android-v103-models-fixed.png、ndroid-v103-models-deleted.png、ndroid-v103-icon-appinfo.png。
+
 ### Android 1.0.2（2026-12-19）
 
 1.0.1 修复（用户真机反馈「FFmpeg unknown / 导入媒体失败：com.arthenica.ffmpegkit.FFmpegKitConfig」）：
@@ -139,7 +150,7 @@
 ## 已知限制
 
 - v1 不做说话人分离、翻译、批量队列、DaVinci/Premiere 集成、云同步/自动更新。
-- Android 真机：1.0.1 的 FFmpeg/ASR/Qwen 已由用户在华为鸿蒙（卓易通）确认可用；1.0.2 的导出后缀修复在 Android 11 x86_64 模拟器验证，真机上的导出后缀、触摸选择文件、真实麦克风录音、分享/打开、真机下载模型仍建议复测。
+- Android 真机：1.0.1 的 FFmpeg/ASR/Qwen 已由用户在华为鸿蒙（卓易通）确认可用；1.0.2 导出后缀与 1.0.3 模型中心/删除/图标在 Android 11 x86_64 模拟器验证；真机上的 1.0.3 模型中心排版/删除、图标、触摸选择文件、真实麦克风录音、分享/打开、真机下载模型仍建议复测。
 - Android `libmat.so`（onnxruntime-genai 0.20）仍为 4KB 页对齐；16KB 页设备上仅 Qwen 可能加载失败（FFmpeg/ASR 已 16KB 对齐）。
 - 原生文件夹选择器（Windows `IFileOpenDialog`）、WebView2 窗口交互、完整安装/卸载需在普通桌面点验；Windows 1.0 已由用户真实运行，1.1 沿用同一安装/窗口工程并新增存储页。
 - Windows 安装包/Android APK 未使用商业代码签名；无自动更新。

@@ -1,19 +1,21 @@
 # WeiweiSub Android 客户端（Kotlin / WebView + 本机 HTTP + 原生引擎）
 
-> 范围：`weiweiSub/android/**`、`docs/ANDROID.md`、`deliverables/WeiweiSub-1.0.2.apk`。
+> 范围：`weiweiSub/android/**`、`docs/ANDROID.md`、`deliverables/WeiweiSub-1.0.3.apk`。
 > 共享界面来自 `weiweiSub/web/`（构建时打包），模型清单来自 `tools/model_registry.json`，Qwen 模型来自 `_models/qwen/cpu/`，原生 AAR 来自 `_third/android/`。
 > 接口契约以 `docs/API.md` 为准，本文只描述 Android 端实现与验证情况。
 >
 > **v1.0.1（2026-12-19）修复并在 Android 11 模拟器上实测**：FFmpegKit 缺 `smart-exception` 导致 `FFmpegKitConfig` 初始化失败（首页 `FFmpeg unknown`、导入媒体报 `com.arthenica.ffmpegkit.FFmpegKitConfig`）→ 已补 JAR 并升级到维护版 FFmpegKit 8.1.7（16KB 页对齐、FFmpeg n8.1.2、libopenh264）；同时修复 Android 烧录 `libx264` 不存在、Android 11 MediaStore 导出 SRT/VTT 失败、sherpa-onnx 把文件模型当 assets 校验（VAD/ASR 无法加载）、Qwen `applyChatTemplate` 原生崩溃。详见 §11。
 >
 > **v1.0.2（2026-12-19）修复导出文件名被追加 `.txt`**：1.0.1 为绕过 Android 11 `Download` 限制，把 SRT/VTT/ASS/LRC 的 MediaStore MIME 统一成 `text/plain`，MediaProvider 的 `FileUtils.splitFileName()` 会按 MIME 强制补 `.txt`，实际导出成 `名字.srt.txt`（用户真机反馈）。1.0.2 改为：TXT 仍 `text/plain`，其余字幕用 `application/octet-stream`（无扩展名映射，保留原文件名），并回读 MediaStore 实际 `DISPLAY_NAME` 作为结果路径/文件名。详见 §11.4。
+>
+> **v1.0.3（2026-12-19）模型中心溢出/删除模型/图标**：用户真机模型中心卡片被长来源 URL 撑宽，右侧「当前默认/设为默认」被裁切，垃圾桶删除图标被挤出屏幕；已修移动端网格/卡片 min-width、URL 省略号，删除改为带文字的「删除模型」按钮并完整实测删除流程；Android 图标改用 Windows 同款 `app-256.png` 生成的 mipmap + 自适应图标。详见 §11.5。
 
 ## 0. 状态摘要（先说实话）
 
 | 项目 | 状态 | 说明 |
 | --- | --- | --- |
 | 工程可构建（debug / release） | ✅ | `assembleDebug`（无 Qwen 壳包）与 `assembleRelease`（含 Qwen）均构建成功；release 已签名（v2，`apksigner verify` 通过） |
-| APK 结构（web / registry / VAD / Qwen / 4 套 native / ABI） | ✅ | `WeiweiSub-1.0.2.apk` 786,549,860 B / SHA-256 `d7e6fdd4…`，arm64-v8a only，versionCode 3；用 `unzip`、`aapt dump badging`、`apksigner verify` 校验（`android-release.txt`）；旧 1.0.1 保留回退 |
+| APK 结构（web / registry / VAD / Qwen / 4 套 native / ABI） | ✅ | `WeiweiSub-1.0.2.apk` 786,549,860 B / SHA-256 `d7e6fdd4…`，arm64-v8a only，versionCode 3；用 `unzip`、`aapt dump badging`、`apksigner verify` 校验（`android-release.txt`）；旧 1.0.2 保留回退 |
 | JVM 单元测试（cue 切分/对齐/合并、字幕导出、ASS、Qwen 解析校验、HTTP 服务） | ✅ | 44 个测试全绿（0 失败）：`:app:testDebugUnitTest`，见 §8.1 |
 | 模拟器 / 真机运行、截图、logcat | ✅ 模拟器实测（2026-12-19，v1.0.1） | 按用户桌面启动 `android-dev/Open-WeiweiSub.cmd`（`CueFlow_API30`，Android 11 x86_64）实测；**真机鸿蒙/卓易通待复测**。详见 §11 |
 | Qwen 在设备上的加载与推理 | ✅ 模拟器实测（debug+Qwen） | 2 条字幕均正确修正（标点/错字），45.99 s，`batchFailures=0`；修复了 `applyChatTemplate` 原生崩溃（改手写 ChatML）；真机 arm64 性能待测 |
@@ -262,7 +264,7 @@ deliverable: deliverables/WeiweiSub-1.0.0.apk  (同一文件，sha256 相同)
 - 环境恢复后的验证步骤（约 15 分钟）：
   ```powershell
   adb devices                                   # 期望 emulator-5554 device
-  adb install -r weiweiSub\deliverables\WeiweiSub-1.0.2.apk
+  adb install -r weiweiSub\deliverables\WeiweiSub-1.0.3.apk
   adb shell am start -n com.weiweisu.app/com.weiweisu.app.MainActivity
   adb logcat -s WeiweiSub/HTTP WeiweiSub/Main WeiweiSub/ASR WeiweiSub/Qwen WeiweiSub/Burn
   # 固定调试端口 + 主机侧 API 验证（无需 WebView 交互）
@@ -384,3 +386,31 @@ ws_emu_lrc.lrc.txt       ws_emu_txt.txt（TXT 正常）
 | 重名 vtt | `fix_vtt (2).vtt` | 一致 |
 
 > 旧版 1.0.0/1.0.1 已导出到 Downloads 的 `*.srt.txt` 文件不会自动改名；可删除后重新导出，或手动去掉 `.txt`。1.0.2 新导出均为正确后缀。TXT 导出始终是 `.txt`；烧录输出仍为 `.mp4`。
+
+### 11.5 v1.0.3：模型中心横向溢出、删除模型与同款图标（2026-12-19，用户真机反馈）
+
+**用户反馈**：模型中心文字溢出（卡片右侧被裁切）、无法删除模型；Android 图标不好看，希望与 Windows 同款。
+
+**根因（已由用户截图确认）**：模型卡「来源」URL 很长（https://hf-mirror.com/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yu-...）。移动端 .model-grid { grid-template-columns: 1fr; } 的 1fr 隐含 min-width:auto，卡片/元信息行未设 min-width:0，长 URL 把卡片/网格撑宽；.view 又 overflow-x:hidden 直接裁掉右侧。结果：「当前默认/设为默认」显示不全，删除用的垃圾桶图标在更右边被挤出屏幕——**不是没有删除功能，是按钮被溢出遮挡**。
+
+**修复**：
+- 移动端网格 minmax(0, 1fr)；.model-card / .mc-meta / .mc-actions / .storage-card 等 min-width:0；名称/描述/错误文本允许任意换行。
+- 来源 URL 改为 .mc-meta-text（block + overflow:hidden; text-overflow:ellipsis; white-space:nowrap），真正出现省略号，不再硬裁切。
+- 删除按钮由纯图标改为带文字「删除模型」（danger ghost）；移动端操作区独占一行（已下载 / 当前默认 / 删除模型），完整可见可点；确认弹窗「取消 / 删除模型」适配 393px。
+- 删除流程复核：POST /api/models/remove → ModelManager.remove 取消下载、删目录、清状态；UI 清默认偏好并刷新；默认模型删除后回到未下载状态。
+- **图标**：ndroid/scripts/gen_icons.py 改为从 windows/resources/app-256.png 生成：mipmap-*/ic_launcher.png（48/72/96/144/192）+ ic_launcher_foreground.png（108dp 全幅自适应前景）+ mipmap-anydpi-v26/ic_launcher.xml（背景 #0B0E14 + 前景）；删除旧的手绘纯色条矢量图标。Android 图标现与 Windows 完全同款（深色圆角 + 渐变波形）。
+
+**Android 11 x86_64 模拟器实测（1.0.3 debug，WebView 调试）**：
+
+| 项 | 结果 |
+| --- | --- |
+| 横向溢出 | #view scrollWidth=383=clientWidth；document 393=视口 393；无 scrollWidth>clientWidth 元素（修复前卡片撑出屏幕） |
+| 删除按钮 | 删除模型 rect x=103..185，完整在视口内；截图 ndroid-v103-models-fixed.png |
+| 确认弹窗 | 标题/说明/「取消 / 删除模型」在 393px 内完整显示；截图 _wip-models-mobile-confirm.png（demo 同款） |
+| 执行删除（删除默认 SenseVoice） | 日志 POST /api/models/remove -> 200；API 三个模型均 state=missing；iles/models/ 仅剩 silero_vad.onnx；toast「已删除 SenseVoice Small，释放 228 MB」；卡片回到「下载模型」；截图 ndroid-v103-models-deleted.png |
+| 图标 | APK 内 10 张 launcher PNG + adaptive XML；系统 App info 显示与 Windows 相同波形图标；截图 ndroid-v103-icon-appinfo.png |
+
+**发布包（1.0.3）**：786,769,244 B（750.3 MiB），SHA-256 7f698cd13f00acab98182eddb6529d88c4d7482a9b51578844bc7197d7024d8c；versionCode 4；44/44 JVM 单测、APK 校验 PASS；web app.js 350,070 B / app.css 198,306 B 已入包。
+**证据**：deliverables/android-1.0.3-test-log.txt。
+**注意**：删除模型会删除本地文件（项目/字幕不受影响，下次需重下）；删除默认模型后需重选/重下；1.0.2 因 .view 裁切且无横向滚动无法点到删除按钮，需升级 1.0.3。真机鸿蒙上模型中心排版/删除与图标建议再点验一次。
+

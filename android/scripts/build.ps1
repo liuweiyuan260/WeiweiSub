@@ -63,7 +63,7 @@ Write-Host "[weiweiSub] sha256: $sha"
 if ($Variant -eq "Release") {
     $deliverables = Join-Path (Split-Path -Parent $project) "deliverables"
     New-Item -ItemType Directory -Force -Path $deliverables | Out-Null
-    $dest = Join-Path $deliverables "WeiweiSub-1.0.2.apk"
+    $dest = Join-Path $deliverables "WeiweiSub-1.0.3.apk"
     Copy-Item $apk $dest -Force
     Write-Host "[weiweiSub] deliverable: $dest"
 }

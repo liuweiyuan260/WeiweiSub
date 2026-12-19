@@ -5260,7 +5260,7 @@
     var tags = (m.tags || []).map(function (t, i) { return '<span class="mc-tag' + (i === 0 ? ' is-main' : '') + '">' + esc(t) + '</span>'; }).join('');
     var stateArea = '';
     if (state === 'ready') {
-      stateArea = '<div class="mc-ready-row"><span class="state-chip is-ready">' + I('check') + ' 已下载</span><div class="mc-actions">' + (isDef ? '<span class="mc-default-chip">' + I('check') + ' 当前默认</span>' : '<button type="button" class="btn btn-sm btn-secondary" data-act="set-default-model" data-id="' + esc(m.id) + '">设为默认</button>') + '<button type="button" class="icon-btn sm danger" data-act="remove-model" data-id="' + esc(m.id) + '" data-tip="删除已下载的模型" aria-label="删除模型">' + I('trash') + '</button></div></div>';
+      stateArea = '<div class="mc-ready-row"><span class="state-chip is-ready">' + I('check') + ' 已下载</span><div class="mc-actions">' + (isDef ? '<span class="mc-default-chip">' + I('check') + ' 当前默认</span>' : '<button type="button" class="btn btn-sm btn-secondary" data-act="set-default-model" data-id="' + esc(m.id) + '">设为默认</button>') + '<button type="button" class="btn btn-ghost btn-sm mc-del-btn" data-act="remove-model" data-id="' + esc(m.id) + '" aria-label="删除已下载的模型">' + I('trash') + ' 删除模型</button></div></div>';
     } else if (state === 'downloading' || state === 'verifying') {
       stateArea = '<div class="mc-dl"><div class="mc-dl-top"><span>' + (state === 'verifying' ? I('shield') + ' 正在校验完整性…' : I('download') + ' 正在下载 ' + pct + '%') + '</span><button type="button" class="link-btn" data-act="cancel-model" data-id="' + esc(m.id) + '">取消</button></div><div class="job-bar"><i style="width:' + pct + '%"></i></div><div class="mc-dl-sub">' + (state === 'verifying' ? '校验 SHA-256，确保文件完整可用' : fmtBytes(m.sizeBytes * (m.progress || 0)) + ' / ' + fmtBytes(m.sizeBytes) + ' · 完成后自动校验') + '</div></div>';
     } else if (state === 'error') {
@@ -5274,7 +5274,7 @@
       '<div class="mc-sub">' + esc(m.subtitle || '') + '</div>' +
       '<p class="mc-desc">' + esc(m.description || '') + '</p>' +
       '<div class="mc-langs">' + langs + '</div>' +
-      '<div class="mc-meta"><span>' + I('storage') + ' ' + fmtBytes(m.sizeBytes) + '</span><span>' + I('link') + ' 来源 ' + esc(m.source || 'hf-mirror.com') + '</span></div>' +
+      '<div class="mc-meta"><span>' + I('storage') + '<span class="mc-meta-text">' + fmtBytes(m.sizeBytes) + '</span></span><span>' + I('link') + '<span class="mc-meta-text">来源 ' + esc(m.source || 'hf-mirror.com') + '</span></span></div>' +
       '<div class="mc-state">' + stateArea + '</div>' +
       '</article>';
   }
