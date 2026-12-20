@@ -8,7 +8,7 @@ Checks (no device required):
   - apksigner verify --print-certs
   - v1.0.1 runtime fixes: smart-exception classes in dex, libopenh264 in libavcodec,
     16KB-aligned FFmpegKit/sherpa/ORT libs (libmat.so from GenAI 0.20 is 4KB; warning only)
-  - size + SHA-256, then copies the APK to weiweiSub/deliverables/WeiweiSub-1.0.3.apk
+  - size + SHA-256, then copies the APK to weiweiSub/deliverables/WeiweiSub-1.0.4.apk
   - writes deliverables/android-release.txt with the full report
 
 Usage:  python scripts/verify_apk.py [--apk path] [--no-copy]
@@ -31,7 +31,7 @@ DEV = os.path.join(WORKSPACE, "android-dev")
 SDK = os.path.join(DEV, "sdk")
 BUILD_TOOLS = os.path.join(SDK, "build-tools", "35.0.0")
 DEFAULT_APK = os.path.join(ANDROID, "app", "build", "outputs", "apk", "release", "app-release.apk")
-DELIVERABLE = os.path.join(PROJECT, "deliverables", "WeiweiSub-1.0.3.apk")
+DELIVERABLE = os.path.join(PROJECT, "deliverables", "WeiweiSub-1.0.4.apk")
 REPORT = os.path.join(PROJECT, "deliverables", "android-release.txt")
 
 EXPECTED_QWEN = [
@@ -184,8 +184,8 @@ def main() -> int:
     for line in badging.splitlines():
         if line.startswith(("package:", "sdkVersion:", "targetSdkVersion:", "uses-permission:", "launchable-activity:", "native-code:", "application-label:")):
             out("  " + line)
-    if "versionCode='4'" not in badging or "versionName='1.0.3'" not in badging:
-        out("  WARN expected versionCode=4 / versionName=1.0.3")
+    if "versionCode='5'" not in badging or "versionName='1.0.4'" not in badging:
+        out("  WARN expected versionCode=5 / versionName=1.0.4")
     out("")
     apksigner = os.path.join(BUILD_TOOLS, "apksigner.bat")
     sig = run([apksigner, "verify", "--verbose", "--print-certs", apk])

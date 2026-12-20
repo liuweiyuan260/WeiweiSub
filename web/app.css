@@ -756,7 +756,7 @@ body.is-booting .app { visibility: hidden; }
 .studio-grid { display: grid; grid-template-columns: minmax(0, 1fr) 392px; gap: 15px; align-items: start; }
 .studio-left { display: flex; flex-direction: column; gap: 13px; min-width: 0; }
 .preview-card { padding: 0; overflow: hidden; }
-.stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #05070B; overflow: hidden; isolation: isolate; }
+.stage { position: relative; width: 100%; height: 0; padding-top: 56.25%; background: #05070B; overflow: hidden; isolation: isolate; }
 .stage-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #05070B; z-index: 1; }
 .stage-art { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
 .art-scene-bg { position: absolute; inset: 0; background: url("assets/demo-scene.svg") center / cover no-repeat, radial-gradient(120% 110% at 72% 16%, #2C3866 0%, #141D38 48%, #0A0F1C 100%); transform: scale(1.01); }
@@ -803,6 +803,12 @@ body.is-booting .app { visibility: hidden; }
 .se-ico { width: 42px; height: 42px; border-radius: 12px; background: rgba(255, 107, 107, 0.1); border: 1px solid rgba(255, 107, 107, 0.24); color: #FF9C9C; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
 .stage-error b { font-size: 13px; color: #F0F3F8; }
 .stage-error p { font-size: 11px; color: #8A94A6; margin: 0 0 8px; }
+.stage-proxy { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 18px; text-align: center; background: rgba(5, 7, 11, 0.86); color: #F0F3F8; font-size: 11px; line-height: 1.55; }
+.stage-proxy .sp-spin { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.18); border-top-color: #5EEAD4; animation: spSpin 0.8s linear infinite; flex: none; }
+.stage-proxy .sp-txt { max-width: 260px; }
+.stage-proxy.is-error .sp-spin { display: none; }
+.stage-proxy.is-error .sp-txt { color: #FFB4B4; }
+@keyframes spSpin { to { transform: rotate(360deg); } }
 .stage-style-tag { position: absolute; right: 12px; bottom: 10px; z-index: 6; display: inline-flex; align-items: center; gap: 4px; height: 23px; padding: 0 8px; border-radius: 999px; background: rgba(7, 9, 13, 0.55); border: 1px solid rgba(255, 255, 255, 0.12); font-size: 9px; color: rgba(255, 255, 255, 0.75); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); pointer-events: none; }
 .stage-style-tag .ico { width: 11px; height: 11px; }
 .transport { display: flex; align-items: center; gap: 11px; padding: 9px 13px; border-top: 1px solid rgba(255, 255, 255, 0.055); background: rgba(8, 11, 17, 0.6); }

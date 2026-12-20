@@ -196,7 +196,8 @@ class SubtitleExportTest {
         val ass = Exporter.build("ass", cues, StyleSpec(fontSize = 46.0, position = "bottom", align = "center"), "demo", false, false)
         assertTrue(ass.contains("PlayResX: 1920"))
         assertTrue(ass.contains("PlayResY: 1080"))
-        assertTrue(ass.contains("Style: Default,Noto Sans CJK SC,46.0,&H00FFFFFF,&H00FFFFFF,&H00000000,"))
+        // ASS Fontsize is compensated for libass' smaller glyph metrics (46 * 1.45 = 66.7).
+        assertTrue(ass.contains("Style: Default,Noto Sans CJK SC,66.7,&H00FFFFFF,&H00FFFFFF,&H00000000,"))
         assertTrue(ass.contains("Dialogue: 0,0:00:01.00,0:00:02.50,Default,,0,0,0,,大家好，欢迎来到本期节目。"))
         assertFalse(ass.contains("S1:"))
     }
@@ -206,8 +207,9 @@ class SubtitleExportTest {
         val ass = Ass.build(cues, StyleSpec(fontSize = 46.0, marginV = 56.0), "", 1080, 1920)
         assertTrue(ass.contains("PlayResX: 1080"))
         assertTrue(ass.contains("PlayResY: 1920"))
-        // 1080p design values scale by 1920/1080 = 1.777..
-        assertTrue(ass.contains(",81.8,"))
+        // 1080p design values scale by 1920/1080 = 1.777.., then libass font compensation 1.45:
+        // 46 * 1.7778 * 1.45 = 118.6.
+        assertTrue(ass.contains(",118.6,"))
         assertEquals(2, Regex("Dialogue:").findAll(ass).count())
         assertTrue(ass.contains("大家好，欢迎来到本期节目。"))
     }

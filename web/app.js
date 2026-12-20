@@ -154,10 +154,10 @@
 
   /* ------------------------------------------------------------- constants -- */
   var FONT_STACKS = {
-    sans: '"Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", sans-serif',
-    serif: '"Songti SC", "STSong", "SimSun", "Noto Serif SC", "Source Han Serif SC", Georgia, serif',
-    round: '"Yuanti SC", "YouYuan", "幼圆", "Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", sans-serif',
-    mono: '"Cascadia Mono", "Cascadia Code", "SF Mono", Consolas, "Microsoft YaHei", monospace'
+    sans: '"Noto Sans CJK SC", "Noto Sans SC", "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif',
+    serif: '"Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif',
+    round: '"Noto Sans CJK SC", "Noto Sans SC", "Yuanti SC", "YouYuan", "幼圆", "Microsoft YaHei UI", "PingFang SC", sans-serif',
+    mono: '"Noto Sans Mono CJK SC", "Noto Sans Mono", "Cascadia Mono", "Cascadia Code", "SF Mono", Consolas, "Microsoft YaHei", monospace'
   };
   var FONT_OPTIONS = [
     { value: 'sans', label: '现代黑体', sample: '字', desc: '干净利落，适合口播与 Vlog', family: FONT_STACKS.sans },
@@ -168,7 +168,7 @@
   var DEFAULT_STYLE = {
     font: 'sans', fontSize: 46, bold: true,
     textColor: '#FFFFFF', outlineColor: '#0B0D12', outlineWidth: 4,
-    shadow: 1, bgEnabled: false, bgColor: '#000000', bgOpacity: 0.55,
+    shadow: 1, textOpacity: 1, bgEnabled: false, bgColor: '#000000', bgOpacity: 0.55,
     position: 'bottom', marginV: 56, align: 'center', maxWidth: 84, lineHeight: 1.25
   };
   var PRESETS = [
@@ -178,9 +178,9 @@
     { id: 'box', name: '黑底字幕', desc: '纯色底框 · 信息清晰', sample: '字幕', style: { font: 'sans', fontSize: 42, bold: false, textColor: '#F7F8FA', outlineColor: '#000000', outlineWidth: 0, shadow: 0, bgEnabled: true, bgColor: '#05070B', bgOpacity: 0.72, position: 'bottom', marginV: 46, align: 'center', maxWidth: 82, lineHeight: 1.35 } },
     { id: 'title', name: '顶部标题', desc: '大字号置顶 · 栏目感', sample: '标题', style: { font: 'sans', fontSize: 62, bold: true, textColor: '#FFF3E2', outlineColor: '#1A1206', outlineWidth: 2, shadow: 1, bgEnabled: false, bgColor: '#000000', bgOpacity: 0.5, position: 'top', marginV: 48, align: 'center', maxWidth: 86, lineHeight: 1.2 } }
   ];
-  var TEXT_SWATCHES = ['#FFFFFF', '#F6E7C8', '#EAFFF5', '#D7F3FF', '#FFE1B8', '#FFD3DC', '#D9D4FF', '#12141A'];
-  var OUTLINE_SWATCHES = ['#000000', '#0B0D12', '#0C3B32', '#1A1206', '#0B1B33', '#2A1030', '#FFFFFF'];
-  var BG_SWATCHES = ['#000000', '#05070B', '#0B1220', '#0A2A23', '#2A1A08', '#1B1530', '#FFFFFF'];
+  var TEXT_SWATCHES = ['#FFFFFF', '#FFF7E6', '#FFE45C', '#FFD166', '#FFB020', '#FF8A3D', '#FF6B6B', '#FFD3DC', '#F6E7C8', '#EAFFF5', '#5EEAD4', '#7CC8FF', '#D7F3FF', '#D9D4FF', '#12141A', '#000000'];
+  var OUTLINE_SWATCHES = ['#000000', '#0B0D12', '#1A1206', '#2A1030', '#0B1B33', '#0C3B32', '#3A0D0D', '#3D2A00', '#FFFFFF', '#F6E7C8'];
+  var BG_SWATCHES = ['#000000', '#05070B', '#0B1220', '#0A2A23', '#2A1A08', '#1B1530', '#2A0F16', '#0F2A3A', '#FFFFFF', '#F6E7C8'];
   var LANGUAGE_OPTIONS = [
     { value: 'auto', label: '自动检测', desc: '根据语音内容自动判断' },
     { value: 'zh', label: '中文', desc: '普通话 / 通用中文' },
@@ -1398,6 +1398,8 @@
     out.outlineColor = normalizeHex(out.outlineColor) || '#0B0D12';
     out.outlineWidth = clamp(Number(out.outlineWidth) || 0, 0, 8);
     out.shadow = clamp(Math.round(Number(out.shadow) || 0), 0, 3);
+    out.textOpacity = clamp(Number(out.textOpacity), 0.2, 1);
+    if (isNaN(out.textOpacity)) out.textOpacity = 1;
     out.bgEnabled = !!out.bgEnabled;
     out.bgColor = normalizeHex(out.bgColor) || '#000000';
     out.bgOpacity = clamp(Number(out.bgOpacity), 0, 1);
@@ -1964,13 +1966,18 @@
       }
       var w = stage.clientWidth || 600;
       var h = stage.clientHeight || Math.round(w * 9 / 16);
-      var ref = stage.dataset.subRef === 'mini' ? 760 : (window.innerWidth <= 900 ? 760 : 1080);
-      var scale = Math.max(0.12, (h || w * 9 / 16) / ref);
+      // Burn-in uses a 1080p design canvas: font = style.fontSize * videoHeight / 1080.
+      // Scale the preview by stageHeight / 1080 too (the old mobile 760 reference made
+      // preview subtitles ~42% larger than the burnt result).
+      var ref = 1080;
+      var scale = Math.max(0.05, (h || w * 9 / 16) / ref);
       var st = S.style;
-      var fontPx = Math.max(7, st.fontSize * scale);
+      var fontPx = Math.max(6, st.fontSize * scale);
       var mv = Math.max(0, st.marginV * scale);
       var outline = st.outlineWidth * scale;
-      var key = [mode, text, w, h, st.font, st.fontSize, st.bold, st.textColor, st.outlineColor, st.outlineWidth, st.shadow, st.bgEnabled, st.bgColor, st.bgOpacity, st.position, st.marginV, st.align, st.maxWidth, st.lineHeight].join('|');
+      var shadowOff = Math.max(0, (st.shadow || 0) * scale);
+      var textOpacity = st.textOpacity == null ? 1 : st.textOpacity;
+      var key = [mode, text, w, h, st.font, st.fontSize, st.bold, st.textColor, st.outlineColor, st.outlineWidth, st.shadow, textOpacity, st.bgEnabled, st.bgColor, st.bgOpacity, st.position, st.marginV, st.align, st.maxWidth, st.lineHeight].join('|');
       if (el.dataset.subKey === key) return;
       el.dataset.subKey = key;
       if (!text) { el.style.display = 'none'; return; }
@@ -1985,12 +1992,33 @@
       box.style.maxWidth = Math.max(40, (w * st.maxWidth) / 100).toFixed(1) + 'px';
       box.style.textAlign = st.align;
       box.style.background = st.bgEnabled ? hexToRgba(st.bgColor, st.bgOpacity) : 'transparent';
-      box.style.padding = st.bgEnabled ? (0.16 * fontPx).toFixed(2) + 'px ' + (0.42 * fontPx).toFixed(2) + 'px' : '0';
-      box.style.borderRadius = st.bgEnabled ? (0.16 * fontPx).toFixed(2) + 'px' : '0';
+      // ASS BorderStyle=3 draws a square box with uniform padding (= font * 0.14);
+      // mirror that instead of the old mismatched rounded pill.
+      // Match ASS: padding = 0.14em, min 3px on the 1080p design canvas (= 0.55 CSS px
+      // on a 199px-tall mobile stage).
+      var boxPad = st.bgEnabled ? Math.max(0.55, 0.14 * fontPx) : 0;
+      box.style.padding = boxPad ? boxPad.toFixed(2) + 'px' : '0';
+      box.style.borderRadius = '0';
       textEl.textContent = text;
-      textEl.style.cssText = 'display:inline-block;font-family:' + FONT_STACKS[st.font] + ';font-size:' + fontPx.toFixed(2) + 'px;font-weight:' + (st.bold ? '700' : '500') + ';line-height:' + st.lineHeight + ';color:' + st.textColor + ';white-space:pre-wrap;word-break:break-word;' +
-        (outline > 0.05 ? '-webkit-text-stroke:' + outline.toFixed(2) + 'px ' + st.outlineColor + ';paint-order:stroke fill;' : '') +
-        (st.shadow > 0 ? 'text-shadow:0 ' + (0.055 * fontPx * st.shadow).toFixed(2) + 'px ' + (0.12 * fontPx * st.shadow).toFixed(2) + 'px rgba(0,0,0,.7);' : '');
+      // libass outlines expand OUTWARD from the glyph. -webkit-text-stroke is centred
+      // and (on older WebViews) ignores paint-order, which made the preview look like a
+      // black blob inside the letters. Emulate the outward outline with a ring of hard
+      // text-shadows, plus the same down-right shadow the ASS style uses.
+      var shadows = [];
+      function addRing(radius, color) {
+        if (radius <= 0.05) return;
+        var n = 20;
+        for (var ri = 0; ri < n; ri++) {
+          var ang = Math.PI * 2 * ri / n;
+          shadows.push((Math.cos(ang) * radius).toFixed(2) + 'px ' + (Math.sin(ang) * radius).toFixed(2) + 'px 0 ' + color);
+        }
+      }
+      if (!st.bgEnabled) {
+        addRing(outline, st.outlineColor);
+        if (shadowOff > 0.05) shadows.push(shadowOff.toFixed(2) + 'px ' + shadowOff.toFixed(2) + 'px 0 rgba(0,0,0,.55)');
+      }
+      textEl.style.cssText = 'display:inline-block;font-family:' + FONT_STACKS[st.font] + ';font-size:' + fontPx.toFixed(2) + 'px;font-weight:' + (st.bold ? '700' : '500') + ';line-height:' + st.lineHeight + ';color:' + hexToRgba(st.textColor, textOpacity) + ';white-space:pre-wrap;word-break:break-word;' +
+        (shadows.length ? 'text-shadow:' + shadows.join(',') + ';' : '');
     });
   }
 
@@ -2025,11 +2053,34 @@
       '<div class="aa-bars">' + bars + '</div>' +
       '</div><div class="art-grain"></div><div class="art-vignette"></div></div>';
   }
+  /**
+   * Preview playback uses the H.264 proxy when the original is 10-bit/HEVC/HDR
+   * (WebView on many phones shows a black frame for those); ASR, waveform, export
+   * and burn-in keep using the untouched original path.
+   */
+  function mediaPlayPath(media) {
+    if (!media) return '';
+    return media.previewPath || media.path || '';
+  }
+  /**
+   * The stage used CSS aspect-ratio, which old Android WebViews (Chrome 83 on the
+   * test emulator, and some ColorOS builds) do not support — the stage then had
+   * height 0 and previews looked empty. A padding-top box works everywhere and lets
+   * us follow the source aspect ratio, so the 1080p-based subtitle scale is truly
+   * WYSIWYG for both landscape and portrait videos.
+   */
+  function stagePadStyle(media) {
+    var w = media && Number(media.width) || 0;
+    var h = media && Number(media.height) || 0;
+    var pct = (w > 0 && h > 0) ? (h / w * 100) : 56.25;
+    pct = clamp(pct, 32, 200);
+    return ' style="padding-top:' + pct.toFixed(4) + '%"';
+  }
   function stageInnerFor(project, opts) {
     opts = opts || {};
     var mode = opts.mode || 'studio';
     if (project && !S.demo && project.media && project.media.hasVideo && mode !== 'mini') {
-      var url = '/media?path=' + encodeURIComponent(project.media.path);
+      var url = '/media?path=' + encodeURIComponent(mediaPlayPath(project.media));
       if (mode === 'style') {
         return '<video class="stage-media" id="style-media" src="' + url + '" muted loop autoplay playsinline preload="metadata"></video>';
       }
@@ -4666,6 +4717,13 @@
       renderSubtitleOverlay();
     }
     el.addEventListener('loadedmetadata', function () {
+      // 10-bit / HEVC sources on older WebViews report metadata (readyState=4)
+      // but videoWidth=0 and never draw a frame. Trigger the proxy on demand too,
+      // in case the project was created before proxy support existed.
+      if (isVideo && el.videoWidth === 0 && S.project && S.project.media && !S.project.media.previewPath) {
+        ensurePreviewProxy();
+        return;
+      }
       syncTime();
       if (S.playing) { try { el.play().catch(function () {}); } catch (e) {} }
     });
@@ -4679,7 +4737,11 @@
     el.addEventListener('ended', function () {
       S.playing = false; S.currentTime = getDuration(); stopTick(); updateTransport(); renderSubtitleOverlay();
     });
-    el.addEventListener('error', function () { showStageError(); });
+    el.addEventListener('error', function () {
+      if (S.project && S.project.media && !S.project.media.previewPath) { ensurePreviewProxy(); return; }
+      if (S.proxyBusy && S.proxyBusy.path === (S.project && S.project.media && S.project.media.path)) return;
+      showStageError();
+    });
     el.addEventListener('timeupdate', function () {
       if (!S.playing) { S.currentTime = clamp(el.currentTime * 1000, 0, getDuration()); applyTimeUI(); }
     });
@@ -4693,10 +4755,87 @@
     S.seekDragging = false;
     S.mediaErrorShown = false;
   }
+  function updateProxyOverlay() {
+    var busy = S.proxyBusy;
+    $$('.stage-proxy').forEach(function (el) {
+      if (!busy) { el.hidden = true; el.classList.remove('is-error'); return; }
+      el.hidden = false;
+      el.classList.toggle('is-error', !!busy.error);
+      var txt = el.querySelector('.sp-txt');
+      if (txt) txt.textContent = busy.error || busy.message || '正在生成兼容预览…';
+    });
+  }
+  function applyPreviewProxy(path, generated) {
+    if (!S.project || !S.project.media) return;
+    var changed = path !== S.project.media.path;
+    S.project.media.previewPath = path;
+    S.proxyBusy = null;
+    updateProxyOverlay();
+    try { persistProjectNow(); } catch (e) {}
+    if (changed && (S.route === 'studio' || S.route === 'style')) {
+      try { rerenderKeepScroll(); } catch (e) {}
+    }
+    if (generated) {
+      toast('已生成兼容预览：10-bit/HDR/HEVC 原片现在可以正常预览；烧录仍使用原片', { type: 'success', duration: 4200 });
+    }
+  }
+  /**
+   * One-time preview compatibility: ask the backend whether the source can be
+   * played directly by WebView. Plain H.264 resolves instantly (previewPath=path);
+   * 10-bit/HEVC/HDR runs a background "preview" job and shows progress in the
+   * stage; when it finishes the stage reloads with the H.264 proxy. The original
+   * file is never modified and is still what ASR/burn use.
+   */
+  async function ensurePreviewProxy() {
+    var p = S.project;
+    if (!p || !p.media || !p.media.hasVideo || S.demo) return;
+    if (p.media.previewPath) return;
+    var path = p.media.path;
+    if (!path) return;
+    if (S.proxyBusy && S.proxyBusy.path === path && !S.proxyBusy.error) return;
+    S.proxyBusy = { path: path, projectId: p.id, progress: 0, message: '正在检查预览兼容性…', error: '' };
+    updateProxyOverlay();
+    try {
+      var res = await api('/api/media/preview', { path: path });
+      if (res && res.previewPath && !res.jobId) {
+        if (!S.project || !S.project.media || S.project.media.path !== path) { S.proxyBusy = null; updateProxyOverlay(); return; }
+        applyPreviewProxy(res.previewPath, false);
+        return;
+      }
+      if (!res || !res.jobId) throw new ApiError('无法启动兼容预览');
+      var jobId = res.jobId;
+      while (S.proxyBusy && S.proxyBusy.path === path) {
+        await new Promise(function (r) { setTimeout(r, 650); });
+        var job = await api('/api/job?id=' + encodeURIComponent(jobId));
+        if (!S.proxyBusy || S.proxyBusy.path !== path) return;
+        if (job.state === 'done') {
+          var r = job.result || {};
+          if (!r.previewPath) throw new ApiError('兼容预览未返回路径');
+          if (!S.project || !S.project.media || S.project.media.path !== path) { S.proxyBusy = null; updateProxyOverlay(); return; }
+          applyPreviewProxy(r.previewPath, true);
+          return;
+        }
+        if (job.state === 'error' || job.state === 'cancelled') {
+          throw new ApiError(job.error || job.message || '兼容预览生成失败');
+        }
+        S.proxyBusy.progress = Number(job.progress) || 0;
+        S.proxyBusy.message = job.message || '正在生成兼容预览…';
+        updateProxyOverlay();
+      }
+    } catch (e) {
+      if (!S.proxyBusy || S.proxyBusy.path !== path) return;
+      S.proxyBusy.error = '无法生成兼容预览：' + ((e && e.message) || '未知错误') + '（可点「重新加载预览」重试，或先用其他播放器播放原片）';
+      S.proxyBusy.message = S.proxyBusy.error;
+      updateProxyOverlay();
+      toast('兼容预览生成失败：' + ((e && e.message) || '未知错误'), { type: 'error', duration: 5200 });
+    }
+  }
   function afterStudioRender() {
     if (!S.project) return;
     initWave();
     bindStudioMedia();
+    updateProxyOverlay();
+    ensurePreviewProxy();
     renderCueList({ scrollSelected: true });
     renderCueEditor();
     renderTranscribeBar();
@@ -4735,9 +4874,10 @@
         '<div class="studio-grid">' +
           '<div class="studio-left">' +
             '<div class="preview-card panel">' +
-              '<div class="stage' + (media.kind === 'audio' ? ' is-audio' : '') + '" id="stage">' + stageInner +
+              '<div class="stage' + (media.kind === 'audio' ? ' is-audio' : '') + '" id="stage"' + stagePadStyle(media) + '>' + stageInner +
                 stageTopPills(media) +
                 '<div class="stage-sub" data-sub-mode="studio"></div>' +
+                '<div class="stage-proxy" id="stage-proxy" hidden><span class="sp-spin"></span><span class="sp-txt"></span></div>' +
                 '<button type="button" class="stage-bigplay" data-act="toggle-play" aria-label="播放预览">' + I('play') + '</button>' +
                 '<div class="stage-error" id="stage-error" hidden><span class="se-ico">' + I('alert-triangle') + '</span><b>无法加载预览</b><p>媒体文件可能已被移动或无法解码，可以重新导入素材。</p><button type="button" class="btn btn-sm btn-secondary" data-act="reload-preview">' + I('refresh') + ' 重新加载预览</button></div>' +
               '</div>' +
@@ -4845,7 +4985,7 @@
   var ALIGN_LABELS = { left: '左对齐', center: '居中', right: '右对齐' };
   var PRESET_LABELS = { classic: '经典白字', gold: '电影暗金', lime: '清爽青柠', box: '黑底字幕', title: '顶部标题' };
   function styleMatches(a, b) {
-    return ['font', 'fontSize', 'bold', 'textColor', 'outlineColor', 'outlineWidth', 'shadow', 'bgEnabled', 'bgColor', 'position', 'marginV', 'align', 'maxWidth', 'lineHeight'].every(function (k) { return a[k] === b[k]; }) && Math.abs((a.bgOpacity || 0) - (b.bgOpacity || 0)) < 0.02;
+    return ['font', 'fontSize', 'bold', 'textColor', 'outlineColor', 'outlineWidth', 'shadow', 'bgEnabled', 'bgColor', 'position', 'marginV', 'align', 'maxWidth', 'lineHeight'].every(function (k) { return a[k] === b[k]; }) && Math.abs((a.bgOpacity || 0) - (b.bgOpacity || 0)) < 0.02 && Math.abs((a.textOpacity == null ? 1 : a.textOpacity) - (b.textOpacity == null ? 1 : b.textOpacity)) < 0.02;
   }
   function currentPresetId() {
     for (var i = 0; i < PRESETS.length; i++) { if (styleMatches(S.style, normalizeStyle(PRESETS[i].style))) return PRESETS[i].id; }
@@ -4863,17 +5003,18 @@
     if (key === 'maxWidth') return st.maxWidth + '%';
     if (key === 'lineHeight') return Number(st.lineHeight).toFixed(2);
     if (key === 'bgOpacity') return Math.round(st.bgOpacity * 100) + '%';
+    if (key === 'textOpacity') return Math.round((st.textOpacity == null ? 1 : st.textOpacity) * 100) + '%';
     return String(st[key]);
   }
   function sampleStyleCss(p) {
     var st = p.style;
-    return 'font-family:' + FONT_STACKS[st.font] + ';color:' + st.textColor + ';font-weight:' + (st.bold ? 700 : 500) + ';-webkit-text-stroke:' + Math.min(2.2, st.outlineWidth * 0.45) + 'px ' + st.outlineColor + ';paint-order:stroke fill;background:' + (st.bgEnabled ? hexToRgba(st.bgColor, st.bgOpacity) : 'transparent') + ';padding:' + (st.bgEnabled ? '2px 9px' : '0') + ';border-radius:5px;';
+    return 'font-family:' + FONT_STACKS[st.font] + ';color:' + hexToRgba(st.textColor, st.textOpacity == null ? 1 : st.textOpacity) + ';font-weight:' + (st.bold ? 700 : 500) + ';-webkit-text-stroke:' + Math.min(2.2, st.outlineWidth * 0.45) + 'px ' + st.outlineColor + ';paint-order:stroke fill;background:' + (st.bgEnabled ? hexToRgba(st.bgColor, st.bgOpacity) : 'transparent') + ';padding:' + (st.bgEnabled ? '2px 9px' : '0') + ';border-radius:5px;';
   }
   function swatchRow(key, palette) {
     var cur = String(S.style[key] || '').toUpperCase();
     return '<div class="swatches" role="group" aria-label="' + esc(key) + ' 预设颜色">' + palette.map(function (c) {
       var on = c.toUpperCase() === cur;
-      return '<button type="button" class="swatch' + (on ? ' is-active' : '') + '" style="--sw:' + c + '" data-act="set-style-color" data-key="' + key + '" data-color="' + c + '" aria-label="颜色 ' + c + '" aria-pressed="' + (on ? 'true' : 'false') + '"><i></i>' + (on ? '<span class="sw-check">' + I('check') + '</span>' : '') + '</button>';
+      return '<button type="button" class="swatch' + (on ? ' is-active' : '') + '" style="--sw:' + c + '" data-act="set-style-color" data-key="' + key + '" data-color="' + c + '" title="' + c + '" aria-label="颜色 ' + c + '" aria-pressed="' + (on ? 'true' : 'false') + '"><i></i>' + (on ? '<span class="sw-check">' + I('check') + '</span>' : '') + '</button>';
     }).join('') + '</div>';
   }
   function hexField(key, label) {
@@ -4883,6 +5024,7 @@
   function sliderRow(o) {
     var pct = ((Number(S.style[o.key]) - o.min) / (o.max - o.min)) * 100;
     if (o.key === 'bgOpacity') pct = S.style.bgOpacity * 100;
+    if (o.key === 'textOpacity') pct = (S.style.textOpacity == null ? 1 : S.style.textOpacity) * 100;
     return '<div class="ctrl-slider"><div class="ctrl-row"><label for="sl-' + o.key + '">' + o.label + '</label><output class="ctrl-val mono" data-val="' + o.key + '">' + o.valueText + '</output></div>' +
       '<input id="sl-' + o.key + '" class="range" type="range" min="' + o.min + '" max="' + o.max + '" step="' + o.step + '" value="' + o.value + '" data-bind="style-range" data-key="' + o.key + '" style="--p:' + clamp(pct, 0, 100) + '%" aria-label="' + o.label + '">' +
       '<div class="slider-ends"><span>' + o.ends[0] + '</span><span>' + o.ends[1] + '</span></div></div>';
@@ -4907,6 +5049,7 @@
       '<section class="ctrl-sec"><div class="ctrl-sec-head"><span class="cs-title">字体</span><span class="cs-sub">FONT FAMILY</span></div><div class="font-grid">' + fonts + '</div></section>' +
       '<section class="ctrl-sec"><div class="ctrl-sec-head"><span class="cs-title">字号与字重</span><span class="cs-sub">SIZE &amp; WEIGHT</span></div>' +
         sliderRow({ key: 'fontSize', label: '字号', min: 28, max: 72, step: 1, value: st.fontSize, valueText: st.fontSize + ' px', ends: ['28', '72'] }) +
+        sliderRow({ key: 'textOpacity', label: '文字不透明度', min: 50, max: 100, step: 1, value: Math.round((st.textOpacity == null ? 1 : st.textOpacity) * 100), valueText: Math.round((st.textOpacity == null ? 1 : st.textOpacity) * 100) + '%', ends: ['50%', '100%'] }) +
         '<div class="ctrl-row ctrl-row-switch"><div><label>加粗</label><small>增强字幕在亮背景下的可读性</small></div><button type="button" class="switch' + (st.bold ? ' is-on' : '') + '" role="switch" aria-checked="' + (st.bold ? 'true' : 'false') + '" aria-label="加粗" data-act="toggle-style" data-key="bold"><span></span></button></div>' +
       '</section>' +
       '<section class="ctrl-sec"><div class="ctrl-sec-head"><span class="cs-title">颜色</span><span class="cs-sub">COLOR</span></div>' +
@@ -4960,9 +5103,10 @@
         '<div class="style-grid">' +
           '<div class="style-left">' +
             '<div class="preview-card panel">' +
-              '<div class="stage stage-style" id="style-stage">' + inner +
+              '<div class="stage stage-style" id="style-stage"' + stagePadStyle(p && p.media) + '>' + inner +
                 '<div class="stage-top"><span class="stage-pill">' + I('eye') + ' 实时预览</span><span class="stage-pill stage-pill-r">1080p 画布 · ' + (p ? fmtClock(getDuration()) : '示例') + '</span></div>' +
                 '<div class="stage-sub" data-sub-mode="style"></div>' +
+                '<div class="stage-proxy" id="stage-proxy" hidden><span class="sp-spin"></span><span class="sp-txt"></span></div>' +
                 '<div class="stage-style-tag">' + I('palette') + ' 样式实时渲染</div>' +
               '</div>' +
               '<div class="style-preview-bar">' +
@@ -4981,6 +5125,8 @@
       '</div>';
     setTimeout(function () { renderSubtitleOverlay(); setRangeFills(); }, 0);
     renderSubtitleOverlay();
+    updateProxyOverlay();
+    ensurePreviewProxy();
   }
   function setRangeFills() {
     $$('input.range').forEach(function (el) { setRangeFill(el); });
@@ -4992,6 +5138,7 @@
     var key = el.dataset.key;
     var v = Number(el.value);
     if (key === 'bgOpacity') S.style.bgOpacity = clamp(v / 100, 0, 1);
+    else if (key === 'textOpacity') S.style.textOpacity = clamp(v / 100, 0.2, 1);
     else if (key === 'lineHeight') S.style.lineHeight = clamp(v, 1.05, 1.6);
     else if (key === 'shadow') S.style.shadow = clamp(Math.round(v), 0, 3);
     else S.style[key] = Math.round(v);
@@ -5058,7 +5205,7 @@
     var miniArt = (p.cover === 'kitchen' && S.demo) ? kitchenArtHtml(p, { titlecard: false }) : sceneArtHtml(p, { titlecard: false });
     return '<aside class="burn-summary panel">' +
       '<div class="bs-head"><h3>烧录概览</h3><button type="button" class="link-btn" data-act="go" data-route="style">' + I('palette') + ' 修改样式</button></div>' +
-      '<div class="mini-stage stage" data-sub-ref="mini">' + miniArt + '<div class="stage-sub" data-sub-mode="mini"></div><div class="mini-tag"><i></i> 样式预览</div></div>' +
+      '<div class="mini-stage stage" data-sub-ref="mini"' + stagePadStyle(p && p.media) + '>' + miniArt + '<div class="stage-sub" data-sub-mode="mini"></div><div class="mini-tag"><i></i> 样式预览</div></div>' +
       '<div class="bs-title">' + esc(p.title) + '</div>' +
       '<div class="bs-rows">' +
         '<div class="bs-row"><span>素材</span><b class="mono" title="' + esc(p.media.name) + '">' + esc(p.media.name) + '</b></div>' +
@@ -5109,7 +5256,7 @@
     return '<section class="burn-result-card panel">' +
       '<div class="br-glow"></div>' +
       '<div class="br-top"><span class="br-ico">' + I('check') + '</span><div><p class="eyebrow">BURN COMPLETE</p><h3>字幕已烧录完成</h3><p class="br-sub">' + esc(last.projectTitle || '项目') + ' 的成片已经保存到视频目录，原始素材未被修改。</p></div></div>' +
-      '<div class="br-file"><span class="br-file-ico">' + I('film') + '</span><div class="br-file-main"><b>' + esc(last.fileName || 'output.mp4') + '</b><span class="mono">' + esc(last.outputPath || '') + '</span></div><div class="br-file-meta"><span class="mono">' + fmtBytes(last.sizeBytes || 0) + '</span><span class="chip">CRF ' + (last.crf || 20) + ' · ' + (last.preset || 'medium') + '</span></div></div>' +
+      '<div class="br-file"><span class="br-file-ico">' + I('film') + '</span><div class="br-file-main"><b>' + esc(last.fileName || 'output.mp4') + '</b><span class="mono">' + esc(last.outputPath || '') + '</span></div><div class="br-file-meta"><span class="mono">' + fmtBytes(last.sizeBytes || 0) + '</span><span class="chip">CRF ' + (last.crf || 20) + ' · ' + (last.preset || 'medium') + '</span>' + (last.encoderLabel ? '<span class="chip chip-enc">' + esc(last.encoderLabel) + '</span>' : '') + (last.burnMs ? '<span class="chip">' + (last.burnMs / 1000).toFixed(1) + ' s' + (last.speedX ? ' · ' + Number(last.speedX).toFixed(2) + '×' : '') + '</span>' : '') + '</div></div>' +
       '<div class="br-actions"><button type="button" class="btn btn-primary" data-act="open-file" data-path="' + esc(last.outputPath || '') + '">' + I('play') + ' 打开成片</button><button type="button" class="btn btn-secondary" data-act="open-folder" data-path="' + esc(last.outputPath || '') + '">' + I('folder-open') + ' 打开所在文件夹</button>' + (share ? '<button type="button" class="btn btn-secondary" data-act="share-file" data-path="' + esc(last.outputPath || '') + '">' + I('share') + ' 分享</button>' : '') + '<button type="button" class="btn btn-ghost" data-act="burn-again">' + I('refresh') + ' 再烧录一次</button></div>' +
       '<div class="br-note">' + I('info') + ' 如果对样式不满意，可以回到样式页调整后重新烧录；或直接导出字幕文件。</div>' +
       '</section>';

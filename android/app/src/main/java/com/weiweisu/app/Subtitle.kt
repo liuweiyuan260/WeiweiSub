@@ -13,6 +13,8 @@ data class StyleSpec(
     val outlineColor: String = "#000000",
     val outlineWidth: Double = 3.0,
     val shadow: Double = 1.0,
+    /** Text glyph opacity, 1.0 = fully opaque. Kept separate from the background box opacity. */
+    val textOpacity: Double = 1.0,
     val bgEnabled: Boolean = false,
     val bgColor: String = "#000000",
     val bgOpacity: Double = 0.55,
@@ -34,6 +36,7 @@ data class StyleSpec(
                 outlineColor = JsonUtil.optString(o, "outlineColor", d.outlineColor),
                 outlineWidth = JsonUtil.optDouble(o, "outlineWidth", d.outlineWidth),
                 shadow = JsonUtil.optDouble(o, "shadow", d.shadow),
+                textOpacity = JsonUtil.optDouble(o, "textOpacity", d.textOpacity),
                 bgEnabled = JsonUtil.optBoolean(o, "bgEnabled", d.bgEnabled),
                 bgColor = JsonUtil.optString(o, "bgColor", d.bgColor),
                 bgOpacity = JsonUtil.optDouble(o, "bgOpacity", d.bgOpacity),
@@ -82,6 +85,16 @@ object Cues {
 
 /** ASS generation shared by burn-in and the .ass export. */
 object Ass {
+    /**
+     * libass renders ASS `Fontsize` noticeably smaller than a CSS font-size in em:
+     * measured on Android (Noto Sans CJK SC), a burnt font of N px is ~0.69 * N em,
+     * so the same numeric font size looked ~45% smaller in the video than in the
+     * WebView preview. Multiply the ASS font size by 1/0.69 so "what you see in the
+     * preview" (CSS em size) is what gets burnt. Outline/margin/padding values remain
+     * in 1080p design pixels and are unaffected.
+     */
+    private const val LIBASS_FONT_SCALE = 1.45
+
     /**
      * Font names that exist on Android (Noto CJK family) and that fontconfig inside
      * ffmpeg-kit can resolve. Unavailable families fall back to the sans face.
@@ -147,19 +160,43 @@ object Ass {
         val pw = if (videoWidth > 0) videoWidth else 1920
         val ph = if (videoHeight > 0) videoHeight else 1080
         val scale = ph / 1080.0
-        val fontSize = max(8.0, style.fontSize * scale)
-        val outline = max(0.0, style.outlineWidth * scale)
-        val shadow = max(0.0, style.shadow * scale)
+        // Design font size in 1080p pixels (also used for the box padding so the box
+        // stays proportional to the CSS preview); ASS Fontsize is compensated for
+        // libass' smaller glyph metrics.
+        val designFont = max(8.0, style.fontSize * scale)
+        val fontSize = max(8.0, designFont * LIBASS_FONT_SCALE)
+        val outlineWidth = max(0.0, style.outlineWidth * scale)
+        val shadowWidth = max(0.0, style.shadow * scale)
         val marginV = max(0.0, style.marginV * scale)
         val sideMargin = (pw * ((100.0 - style.maxWidth.coerceIn(20.0, 100.0)) / 200.0)).roundToInt().coerceAtLeast(0)
         val align = alignment(style.position, style.align)
-        val borderStyle = if (style.bgEnabled) 3 else 1
-        val outVal = if (style.bgEnabled) 0.0 else outline
-        val shadowVal = if (style.bgEnabled) 0.0 else shadow
-        val primary = assColor(style.textColor, 0)
-        val outlineCol = assColor(style.outlineColor, 0)
+        val textAlpha = ((1.0 - style.textOpacity.coerceIn(0.0, 1.0)) * 255.0).roundToInt()
+        val primary = assColor(style.textColor, textAlpha)
         val bgAlpha = ((1.0 - style.bgOpacity.coerceIn(0.0, 1.0)) * 255.0).roundToInt()
-        val backCol = if (style.bgEnabled) assColor(style.bgColor, bgAlpha) else "&H80000000"
+        val borderStyle: Int
+        val outline: Double
+        val shadow: Double
+        val outlineCol: String
+        val backCol: String
+        if (style.bgEnabled) {
+            // ASS BorderStyle=3 ("opaque box") uses OutlineColour for the box fill and
+            // Outline as the box padding; BackColour only affects the shadow. The old
+            // code put the box colour in BackColour and set Outline=0, which made
+            // libass draw NO box at all (text looked washed-out/transparent over busy
+            // footage). Keep the box padding proportional to the font size so the
+            // preview (CSS box) and the burnt frame match.
+            borderStyle = 3
+            outline = max(3.0, 0.14 * designFont)
+            shadow = 0.0
+            outlineCol = assColor(style.bgColor, bgAlpha)
+            backCol = assColor("#000000", 140)
+        } else {
+            borderStyle = 1
+            outline = outlineWidth
+            shadow = shadowWidth
+            outlineCol = assColor(style.outlineColor, 0)
+            backCol = assColor("#000000", 140)
+        }
         val font = fontName(style.font)
         val bold = if (style.bold) -1 else 0
         val sb = StringBuilder()
@@ -183,8 +220,8 @@ object Ass {
             .append(backCol).append(',')
             .append(bold).append(",0,0,0,100,100,0,0,")
             .append(borderStyle).append(',')
-            .append("%.1f".format(outVal)).append(',')
-            .append("%.1f".format(shadowVal)).append(',')
+            .append("%.1f".format(outline)).append(',')
+            .append("%.1f".format(shadow)).append(',')
             .append(align).append(',')
             .append(sideMargin).append(',').append(sideMargin).append(',')
             .append("%.0f".format(marginV)).append(",1\n")

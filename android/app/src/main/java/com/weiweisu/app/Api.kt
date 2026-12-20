@@ -156,6 +156,10 @@ class Api(private val core: AppCore) {
                 requirePost(req)
                 mediaInspect(req)
             }
+            "/api/media/preview" -> {
+                requirePost(req)
+                mediaPreview(req)
+            }
             "/api/media/waveform" -> {
                 requirePost(req)
                 mediaWaveform(req)
@@ -365,6 +369,46 @@ class Api(private val core: AppCore) {
         return Responses.ok { put("media", media) }
     }
 
+    /**
+     * Ensures a WebView-playable preview for [path]. Plain H.264 8-bit returns the
+     * original immediately; 10-bit/HDR/HEVC returns a cached proxy or starts a
+     * background "preview" job so the UI can show progress.
+     */
+    private fun mediaPreview(req: HttpRequest): HttpResponse {
+        val body = req.json()
+        val path = JsonUtil.optString(body, "path").trim()
+        if (path.isBlank()) throw ApiException(400, "缺少 path 参数", "bad_request")
+        if (!core.isAllowedMediaPath(path)) throw ApiException(404, "媒体文件不存在", "not_found")
+        val info = try {
+            Ffmpeg.probe(path)
+        } catch (e: Throwable) {
+            throw ApiException(400, "无法解析媒体信息：${JsonUtil.errorMessage(e)}", "probe_failed")
+        }
+        if (!info.hasVideo || !info.needsPreviewProxy) {
+            return Responses.ok {
+                put("previewPath", path).put("needed", false).put("cached", false)
+                put("needsPreviewProxy", false)
+            }
+        }
+        core.previewer.cachedProxy(path)?.let { cached ->
+            return Responses.ok {
+                put("previewPath", cached.absolutePath).put("needed", true).put("cached", true)
+                put("needsPreviewProxy", true)
+            }
+        }
+        core.previewer.runningJob(path)?.let { running ->
+            return Responses.ok { put("jobId", running.id).put("needed", true).put("running", true) }
+        }
+        val job = core.jobs.create("preview", "preview", null)
+        core.jobs.launch(job) { j ->
+            j.result = core.previewer.ensureProxy(path, j)
+        }
+        return Responses.ok {
+            put("jobId", job.id).put("needed", true).put("running", true)
+            put("needsPreviewProxy", true)
+        }
+    }
+
     private fun mediaWaveform(req: HttpRequest): HttpResponse {
         val body = req.json()
         val path = JsonUtil.optString(body, "path").trim()
@@ -541,15 +585,37 @@ class Api(private val core: AppCore) {
 
     // ---------------------------------------------------------------- system
     private fun systemOpen(req: HttpRequest): HttpResponse {
-        val path = JsonUtil.optString(req.json(), "path").trim()
+        val body = req.json()
+        val path = JsonUtil.optString(body, "path").trim()
         if (path.isBlank()) throw ApiException(400, "缺少 path 参数", "bad_request")
         val bridge = core.bridge ?: throw ApiException(501, "当前环境不支持打开文件", "not_supported")
-        val intent = core.outputs.buildOpenIntent(path)
-            ?: throw ApiException(404, "文件不存在或无法访问", "not_found")
-        if (!bridge.launchIntent(intent)) {
-            throw ApiException(400, "没有可打开该路径的应用", "no_activity")
+        val forcePicker = JsonUtil.optString(body, "mode", "").lowercase() == "picker"
+        val isDir = core.outputs.isDirectoryTarget(path)
+        if (!forcePicker) {
+            val intent = core.outputs.buildOpenIntent(path)
+            if (intent == null && !isDir) throw ApiException(404, "文件不存在或无法访问", "not_found")
+            if (intent != null && bridge.launchIntent(intent)) {
+                return Responses.ok { put("mode", if (isDir) "directory" else "file") }
+            }
+            Log.i(tag, "direct open failed/unavailable for $path (isDir=$isDir); trying picker fallback")
         }
-        return Responses.ok()
+        if (isDir || forcePicker) {
+            // OEM folder URIs can be rejected by the stock file manager. The SAF picker
+            // is used for importing media anyway, so it is available on these phones; open
+            // it at the output folder so the user still sees the exported files.
+            val picker = core.outputs.buildPickerIntent(path)
+            if (picker != null && bridge.launchIntent(picker)) {
+                return Responses.ok { put("mode", "picker") }
+            }
+        }
+        if (!isDir) {
+            throw ApiException(400, "没有可打开该文件的应用，可尝试分享，或用「打开所在文件夹」查看", "no_activity")
+        }
+        throw ApiException(
+            400,
+            "系统文件管理器和文件选择器都无法打开该目录；文件仍保存在：" + core.outputs.openTargetDescription(path) + "，可在系统「文件管理」中进入 Download/WeiweiSub 或 Movies/WeiweiSub 查看",
+            "no_activity",
+        )
     }
 
     private fun systemShare(req: HttpRequest): HttpResponse {

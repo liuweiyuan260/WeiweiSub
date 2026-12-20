@@ -43,6 +43,7 @@ class AppCore(val app: Application) {
     val qwen = QwenEngine(app, qwenDir)
     val transcriber = Transcriber(app, models, vadFile, workDir)
     val burner = Burner(app, outputs, workDir)
+    val previewer = Previewer(app, mediaDir, workDir)
 
     @Volatile var bridge: ActivityBridge? = null
     @Volatile var port: Int = 0

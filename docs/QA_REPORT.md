@@ -155,6 +155,14 @@ aapt dump badging app-release.apk
 
 **v1.0.3（2026-12-19，用户真机反馈 + 截图）**：模型中心被长来源 URL 撑宽（移动端 `1fr` 隐含 `min-width:auto`，`.view` 横向裁切），右侧「当前默认/设为默认」被裁切，删除用的垃圾桶图标被挤出屏幕——**不是没有删除功能，是溢出遮挡**。修复：网格 `minmax(0,1fr)`/`min-width:0`；来源改为 `.mc-meta-text` 真正省略号；名称/描述可换行；删除改为带文字「🗑 删除模型」按钮（移动端独占一行）；确认弹窗适配；图标改用 Windows 同款 `app-256.png` 生成 mipmap + 108dp 自适应前景 + `mipmap-anydpi-v26`，移除旧纯色条矢量图标。Android 11 模拟器实测：`#view` scrollWidth=clientWidth=383、document 393=视口 393、无溢出；删除按钮 x=103..185 可见；确认后 `POST /api/models/remove -> 200`、`files/models/` 仅剩 `silero_vad.onnx`、toast「已删除 SenseVoice Small，释放 228 MB」、卡片回到「下载模型」（截图 `android-v103-models-fixed.png`、`-deleted.png`、`android-v103-icon-appinfo.png`）；release 1.0.3 786,769,244 B / SHA `7f698cd1…`，versionCode 4，44/44 单测、APK 校验 PASS。
 
+**v1.0.4（2026-12-20/21，用户真机反馈）**：
+- 10-bit 原片（Pocket 4P：HEVC Main10 yuv420p10le 1080p 10.1Mbps 16.78s）在模拟器 WebView `readyState=4` 但 `videoWidth=0` 黑屏/塌陷；新增 `needsPreviewProxy` + `Previewer` + `/api/media/preview`：按需生成 1280 长边 H.264 8-bit 代理（AAC 直拷、去 DJI 数据轨、缓存、后台进度），原片仍用于 ASR/烧录；stage 改 padding-top 兼容旧 WebView（Chrome 83）并按视频宽高比。实测原片 vw=0 → 代理 H.264 Baseline yuv420p 1280×720 + AAC，工作台 vw=1280/720；代理生成约 1 分钟（4 核模拟器软解）；缓存命中秒开。
+- 烧录提速：`h264_mediacodec` 硬件编码探测（真实 0.5s MP4；模拟器跳过；旧 `-f null` 误判已修）+ 超时回退；OpenH264 8 线程（5s 1080p 基准 23.38s→14.60s，约 1.6×）；AAC `-c:a copy`；显式 map 去数据轨；结果返回 `burnMs/encoder/encoderLabel/speedX` 并在完成卡片显示。FFmpegKit 硬件**解码**不可用（surface NULL）；Mate80 2 分钟实测需用户装 1.0.4 确认。
+- 字幕 WYSIWYG：预览 ref 由 760 改为 1080（旧预览大 42%）；ASS 字号补偿 `1.45`（libass ≈0.69×CSS）；底框 BorderStyle=3 颜色改放 OutlineColour + Outline=0.14em + Shadow=0（旧版无底框/像透明）；预览去掉居中 `-webkit-text-stroke`，改 20 向 text-shadow 外描边；新增 `textOpacity`（默认 100%，50–100% 滑块）；色块 26 个 + 5 预设；实时滑块。实测 46px：预览 normalized 0.3544 vs 成片 0.3542；黑底 42：0.3231 vs 0.3234；描边预览 0.74px↔成片 4px；70% 文字半透、描边不透明；46→72 实时 8.48→13.27px。
+- 图标：旧 full-bleed adaptive 被遮罩截断；新图标从 Windows `app-256.png` 提取波形 glyph，居中于 64dp 外接圆（<66dp 安全区）+ 108dp 渐变背景，legacy 44dp 卡片；App info 确认不截断。
+- 打开目录：修 `directoryDocId` 任意路径误映射 Download；不再在 scoped storage mkdirs 公共目录；去掉无权限的 ExternalStorageProvider 预查询；直接目录 URI 失败/无 Activity → SAF 选择器（`EXTRA_INITIAL_URI` 定位输出目录）；错误信息带实际保存路径。实测直接 0.4s `mode=directory`→FilesActivity；`mode=picker`→PickActivity 定位 Movies/WeiweiSub。
+- release 1.0.4：786,615,600 B / SHA `b50000dd…`，versionCode 5，50/50 单测（新增 StyleAssTest 6）、APK 校验 PASS；详见 `deliverables/android-1.0.4-test-log.txt` 与 `docs/ANDROID.md §11.6`。Windows 1.1.0 安装包未重建；Windows 源码已同步样式参数。
+
 **仍未验证 / 注意**：真机鸿蒙/卓易通 arm64 复测；SAF 选择器真实点击、真实录音、分享/打开、真机下载；`libmat.so`（GenAI 0.20）仍 4KB 对齐 → 16KB 页设备上 Qwen 可能失败（FFmpeg/ASR 不受影响）；release 仅 arm64，模拟器用 debug 包；模拟器 2GB 内存下 Qwen 2 条约 46s。
 
 ## 5. 通过标准对照

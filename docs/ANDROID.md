@@ -8,6 +8,8 @@
 >
 > **v1.0.2（2026-12-19）修复导出文件名被追加 `.txt`**：1.0.1 为绕过 Android 11 `Download` 限制，把 SRT/VTT/ASS/LRC 的 MediaStore MIME 统一成 `text/plain`，MediaProvider 的 `FileUtils.splitFileName()` 会按 MIME 强制补 `.txt`，实际导出成 `名字.srt.txt`（用户真机反馈）。1.0.2 改为：TXT 仍 `text/plain`，其余字幕用 `application/octet-stream`（无扩展名映射，保留原文件名），并回读 MediaStore 实际 `DISPLAY_NAME` 作为结果路径/文件名。详见 §11.4。
 >
+> **v1.0.4（2026-12-20/21）10-bit 原片兼容预览、烧录加速、字幕 WYSIWYG、图标安全区与打开目录**：OPPO K3 上 Pocket 4P 10-bit HEVC 原片 WebView ideoWidth=0 黑屏 → 新增按需 H.264 720p 预览代理（原片仍用于 ASR/烧录，生成进度可见、可缓存）；烧录优先硬件 H.264 编码、OpenH264 8 线程、AAC 直拷、超时回退、真实耗时显示；字幕预览与成片统一 1080p 基准 + libass 字号补偿 1.45 + 底框/外描边/文字不透明度/26 色块；图标改为 66dp 安全区内纯波形 glyph（不再被遮罩截断）；打开目录修复路径映射、scoped storage、补 SAF 选择器兜底。详见 §11.6。
+>
 > **v1.0.3（2026-12-19）模型中心溢出/删除模型/图标**：用户真机模型中心卡片被长来源 URL 撑宽，右侧「当前默认/设为默认」被裁切，垃圾桶删除图标被挤出屏幕；已修移动端网格/卡片 min-width、URL 省略号，删除改为带文字的「删除模型」按钮并完整实测删除流程；Android 图标改用 Windows 同款 `app-256.png` 生成的 mipmap + 自适应图标。详见 §11.5。
 
 ## 0. 状态摘要（先说实话）
@@ -264,7 +266,7 @@ deliverable: deliverables/WeiweiSub-1.0.0.apk  (同一文件，sha256 相同)
 - 环境恢复后的验证步骤（约 15 分钟）：
   ```powershell
   adb devices                                   # 期望 emulator-5554 device
-  adb install -r weiweiSub\deliverables\WeiweiSub-1.0.3.apk
+  adb install -r weiweiSub\deliverables\WeiweiSub-1.0.4.apk
   adb shell am start -n com.weiweisu.app/com.weiweisu.app.MainActivity
   adb logcat -s WeiweiSub/HTTP WeiweiSub/Main WeiweiSub/ASR WeiweiSub/Qwen WeiweiSub/Burn
   # 固定调试端口 + 主机侧 API 验证（无需 WebView 交互）
@@ -398,19 +400,63 @@ ws_emu_lrc.lrc.txt       ws_emu_txt.txt（TXT 正常）
 - 来源 URL 改为 .mc-meta-text（block + overflow:hidden; text-overflow:ellipsis; white-space:nowrap），真正出现省略号，不再硬裁切。
 - 删除按钮由纯图标改为带文字「删除模型」（danger ghost）；移动端操作区独占一行（已下载 / 当前默认 / 删除模型），完整可见可点；确认弹窗「取消 / 删除模型」适配 393px。
 - 删除流程复核：POST /api/models/remove → ModelManager.remove 取消下载、删目录、清状态；UI 清默认偏好并刷新；默认模型删除后回到未下载状态。
-- **图标**：ndroid/scripts/gen_icons.py 改为从 windows/resources/app-256.png 生成：mipmap-*/ic_launcher.png（48/72/96/144/192）+ ic_launcher_foreground.png（108dp 全幅自适应前景）+ mipmap-anydpi-v26/ic_launcher.xml（背景 #0B0E14 + 前景）；删除旧的手绘纯色条矢量图标。Android 图标现与 Windows 完全同款（深色圆角 + 渐变波形）。
+- **图标**：android/scripts/gen_icons.py 改为从 windows/resources/app-256.png 生成：mipmap-*/ic_launcher.png（48/72/96/144/192）+ ic_launcher_foreground.png（108dp 全幅自适应前景）+ mipmap-anydpi-v26/ic_launcher.xml（背景 #0B0E14 + 前景）；删除旧的手绘纯色条矢量图标。Android 图标现与 Windows 完全同款（深色圆角 + 渐变波形）。
 
 **Android 11 x86_64 模拟器实测（1.0.3 debug，WebView 调试）**：
 
 | 项 | 结果 |
 | --- | --- |
 | 横向溢出 | #view scrollWidth=383=clientWidth；document 393=视口 393；无 scrollWidth>clientWidth 元素（修复前卡片撑出屏幕） |
-| 删除按钮 | 删除模型 rect x=103..185，完整在视口内；截图 ndroid-v103-models-fixed.png |
+| 删除按钮 | 删除模型 rect x=103..185，完整在视口内；截图 android-v103-models-fixed.png |
 | 确认弹窗 | 标题/说明/「取消 / 删除模型」在 393px 内完整显示；截图 _wip-models-mobile-confirm.png（demo 同款） |
-| 执行删除（删除默认 SenseVoice） | 日志 POST /api/models/remove -> 200；API 三个模型均 state=missing；iles/models/ 仅剩 silero_vad.onnx；toast「已删除 SenseVoice Small，释放 228 MB」；卡片回到「下载模型」；截图 ndroid-v103-models-deleted.png |
-| 图标 | APK 内 10 张 launcher PNG + adaptive XML；系统 App info 显示与 Windows 相同波形图标；截图 ndroid-v103-icon-appinfo.png |
+| 执行删除（删除默认 SenseVoice） | 日志 POST /api/models/remove -> 200；API 三个模型均 state=missing；iles/models/ 仅剩 silero_vad.onnx；toast「已删除 SenseVoice Small，释放 228 MB」；卡片回到「下载模型」；截图 android-v103-models-deleted.png |
+| 图标 | APK 内 10 张 launcher PNG + adaptive XML；系统 App info 显示与 Windows 相同波形图标；截图 android-v103-icon-appinfo.png |
 
 **发布包（1.0.3）**：786,769,244 B（750.3 MiB），SHA-256 7f698cd13f00acab98182eddb6529d88c4d7482a9b51578844bc7197d7024d8c；versionCode 4；44/44 JVM 单测、APK 校验 PASS；web app.js 350,070 B / app.css 198,306 B 已入包。
 **证据**：deliverables/android-1.0.3-test-log.txt。
 **注意**：删除模型会删除本地文件（项目/字幕不受影响，下次需重下）；删除默认模型后需重选/重下；1.0.2 因 .view 裁切且无横向滚动无法点到删除按钮，需升级 1.0.3。真机鸿蒙上模型中心排版/删除与图标建议再点验一次。
+
+### 11.6 v1.0.4：10-bit 原片预览、烧录加速、字幕 WYSIWYG、图标与打开目录（2026-12-20/21）
+
+用户反馈（OPPO K3 Android 11 / ColorOS 11.1 / 骁龙 710；华为 Mate80 / 麒麟 9020；Pocket 4P 10-bit 1080p30 原片）：
+
+1. **10-bit 原片黑屏/无法解码**
+   - 复现（原片 DJI_20261220211525_0909_D(1).MP4：HEVC Main10 yuv420p10le 1080p 10.1Mbps，16.78s）：模拟器 WebView 
+eadyState=4、duration=16.78，但 **ideoWidth=0/ideoHeight=0**，无 error；旧 stage 依赖 aspect-ratio，在 Chrome 83 上高度塌成 0。
+   - 修复：Ffmpeg.probe 增加 pix_fmt/profile/color_transfer/
+eedsPreviewProxy；新增 Previewer + POST /api/media/preview，对 10-bit/HDR/HEVC/4:2:2 生成 1280 长边 H.264 8-bit（yuv420p）代理，AAC 直拷、去掉 DJI 数据轨；缓存 mediaDir/<name>.preview.mp4（mtime 失效重建）；后台 job + 进度；原片始终用于波形/ASR/烧录。前端 mediaPlayPath()=previewPath||path，打开工作台/样式页自动触发，stage 显示“正在生成兼容预览… N%”，完成后自动替换并 toast；旧项目通过 ideoWidth=0/error 兜底触发。
+   - stage 改为 height:0 + padding-top 百分比并按视频宽高比（兼容 Chrome 83 / ColorOS 老 WebView；竖屏自适应）。
+   - 实测：原片 w=0 → 代理 4,863,242 B，H.264 Constrained Baseline yuv420p 1280×720 29.97fps 1993kbps + AAC 317kbps（ffmpeg 抽帧正常）；工作台 ideoWidth=1280/720、stage 353×199，进度 0%→14%→完成；缓存后秒开。模拟器 WebView 连 H.264 直接播放的画面也无法被 screencap 捕获，故视频画面需真机确认；代理已用 ffmpeg/ffprobe 验证。
+   - 截图：docs/screenshots/android-v104-proxy-progress.png、android-v104-preview-original.png。
+
+2. **烧录太慢（Mate80 2min 原片约 2min）**
+   - 根因：OpenH264 实际单线程；AAC 被重新编码；无硬件编码；盲目硬件解码（FFmpegKit mediacodec 解码器需 surface，始终 Both surface and native_window are NULL）；旧硬件探测 -f null - 误判。
+   - 修复：Ffmpeg.hwH264EncoderAvailable() 一次性探测 h264_mediacodec（写真实 0.5s MP4 校验 >1KB；模拟器/无硬件编码器直接跳过）；烧录顺序 **硬件 h264_mediacodec（若探测通过，超时 max(20s,min(90s,1.5×时长))）→ OpenH264 8 线程 → mpeg4**，每次尝试有超时保护；AAC 源 -c:a copy；显式 -map 0:v:0 -map 0:a:0、-map_metadata -1 -sn -dn；结果写入 burnMs/encoder/encoderLabel/hardwareEncode/speedX/decode/threads，烧录完成卡片显示编码模式与耗时/倍速。
+   - 受控基准（模拟器 4 核，5s 1080p + libass + OpenH264）：默认 23.38s → -threads 8 **14.60s（约 1.6×）**；-threads 4 18.21s、-threads 12 14.95s。
+   - 说明：FFmpegKit 的硬件 **解码** 不可用（surface NULL），加速来自硬件 **编码**（真机可用时）+ 8 线程软件编码 + 音频直拷。模拟器无真实硬件编码器，实测耗时噪声大（12s H.264 19–42s、16.8s 原片约 58s），不代表 Mate80；Mate80 2 分钟实测需安装 1.0.4 后确认（完成卡片会显示编码模式/耗时）。
+
+3. **字幕字号无效 / 描边在内部一团黑 / 透明度 / 配色 / WYSIWYG**
+   - 根因：手机预览 
+ef=760 vs 烧录 1080（预览大 42%）；libass 字号仅约 CSS 的 0.69×（导出再小 31%）；底框模式颜色放错位置（BorderStyle=3 应把底框色放 OutlineColour，旧代码放 BackColour 且 Outline=0 → 无底框/看似透明）；预览 -webkit-text-stroke 居中描边且旧 WebView 不支持 paint-order → 字内黑边；无独立文字不透明度；色块少。
+   - 修复：预览统一 
+ef=1080（ontPx=fontSize×stageH/1080，marginV/outline/shadow 同步）；ASS 字号 × LIBASS_FONT_SCALE=1.45；底框 borderStyle=3、OutlineColour=bgColor+alpha(1-bgOpacity)、Outline=0.14×设计字号、Shadow=0；预览改用 20 向 	ext-shadow 环模拟向外描边 + ASS 同向阴影；新增 	extOpacity（默认 1.0=100%，滑块 50–100%，ASS PrimaryColour alpha、预览 rgba、独立于 bgOpacity）；色块扩至 26（文字 16、描边 10、底框 10）+ 5 预设；字号/不透明度/颜色等实时更新预览与摘要并自动保存。
+   - WYSIWYG 实测（stage 353.27×198.72 vs 成片 1920×1080）：
+     - 字号 46：预览 font 8.48px、文字宽 125.11/353.27=**0.3544**；成片 46_new 680/1920=**0.3542**；
+     - 黑底 42：预览文字宽 114.13/353.27=**0.3231**；成片 box42_new 621/1920=**0.3234**；
+     - 描边 4：预览环半径 0.74px（×1080/199≈4.0px）↔ 成片 Outline=4px；
+     - 字号 46→72：预览 8.48→13.27px，摘要/数值即时更新；切 #FFE45C + 70%：预览 
+gba(255,228,92,0.7)；
+     - 文字不透明度 70% 成片：文字半透、外描边仍不透明；默认 100% 完全不透明。
+   - 截图：android-v104-preview-wysiwyg.png / android-v104-burn-wysiwyg.png、android-v104-preview-box.png / android-v104-burn-box.png、android-v104-style-ui.png、android-v104-style-realtime.png、android-v104-burn-original10bit.png。
+
+4. **图标被截断；打开目录失败/目录创建失败**
+   - 图标：旧 adaptive 把整张圆角方形图标铺满 108dp → 遮罩截断。新 gen_icons.py 从 windows/resources/app-256.png 提取纯波形 glyph：adaptive = 108dp 渐变背景 + glyph 居中，外接圆 64dp（<66dp 安全区，约 45.7×44.8dp）；legacy = 44dp 圆角卡片 + glyph（48dp 画布留 2dp 透明边）；删除旧矢量条。App info 截图 android-v104-icon.png 确认完整不截断；aapt dump resources 确认 background/foreground adaptive 资源。
+   - 打开目录：旧 directoryDocId 把任意路径映射为 Download；API29+ mkdirs 公共目录失败；OEM 文件管理器可能无目录 Activity；ContentResolver 预查询 ExternalStorageProvider 会 Permission Denial。修复：只映射 Download/WeiweiSub、Movies/WeiweiSub 及父目录；scoped storage 不再 mkdirs 公共目录，目标不存在则回退父目录；直接 ACTION_VIEW 目录 URI，失败/无 Activity 回退 ACTION_OPEN_DOCUMENT（SAF 选择器）并用 EXTRA_INITIAL_URI 定位输出目录；均失败时错误信息给出保存路径；文件不存在与无应用打开分开报错。
+   - 实测：直接打开 0.4s → {mode:directory} → FilesActivity；mode:picker → {mode:picker} → PickActivity 定位 primary:Movies/WeiweiSub（截图 android-v104-picker-fallback.png）。模拟器 UI 线程卡顿（>8s）时曾同时触发直接+回退；正常/真机状态直接打开成功。
+
+5. **模拟器自动启动**
+   - 实测 session-91c 配方（-no-window、端口 5556、adb 5038、swiftshader_indirect、no-snapshot、父 PowerShell 存活）：本 DSH 工具会话为 Windows Session 2（非交互桌面），qemu 仍退出/emulator-5556 not found。session-91c 的记录表明其 PowerShell 运行在 Desktop 交互会话；另有“模拟器一旦启动就一直开着”的因素。当前环境仍需用户桌面双击 Open-WeiweiSub.cmd 一次；之后可用 adb reboot/install 自行测试，无需再点；进程被关后本会话无法拉起。
+
+**发布包（1.0.4）**：786,615,600 B（750.2 MiB），SHA-256 b50000dd06a7bf2fa57bc518e1191052417febe54dde4c457b85890398ba87bc；versionCode 5；50/50 JVM 单测（新增 StyleAssTest 6 项）、APK 校验 PASS；web 含预览代理/实时样式/透明度/色块；自适应+legacy 图标；deliverables/android-1.0.4-test-log.txt。
+**说明**：Windows 1.1.0 安装包本次未重建（仅 Android 发版）；windows/src/burn.cpp 已同步 libass 字号补偿/文字不透明度/底框参数，供后续 Windows 构建。
 

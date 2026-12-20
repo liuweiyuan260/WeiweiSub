@@ -427,7 +427,22 @@ hash 路由（后端/宿主可直接导航）：`#/home`、`#/studio`、`#/style
 - **问题**：模型卡「来源」URL 很长；移动端 .model-grid 的 1fr 隐含 min-width:auto，.model-card/.mc-meta 未设 min-width:0，长 URL 把卡片/页面撑宽；.view 的 overflow-x:hidden 又裁掉右侧 → 「当前默认/设为默认」显示不全，删除垃圾桶图标被挤出屏幕。用户截图已确认；**不是缺少删除功能，而是被溢出遮挡**。
 - **UI 修复**：移动端 .model-grid { grid-template-columns: minmax(0, 1fr) }；卡片/元信息/操作区/存储卡 min-width:0；名称、副标题、描述、错误文本 overflow-wrap:anywhere；来源改为 .mc-meta > span > .mc-meta-text（block，overflow:hidden; text-overflow:ellipsis; white-space:nowrap）真正显示省略号；移动端操作区 .mc-actions { flex:1 1 100%; justify-content:flex-start } 独占一行。
 - **删除模型**：ready 卡片按钮由纯图标改为「🗑 删除模型」文字按钮（.mc-del-btn，danger ghost）；点击 openConfirm 弹窗「删除已下载的模型？」→ 取消 / 删除模型；确认后 POST /api/models/remove，清默认偏好、刷新模型；默认模型删除后卡片回到「下载模型」、默认徽标消失。项目/字幕不受影响；本地模型文件被删除，下次需重下。
-- **图标**：Android 启动图标改为与 Windows 相同（windows/resources/app-256.png），由 ndroid/scripts/gen_icons.py 生成 mipmap 与 108dp 自适应前景；非 UI 层，见 docs/ANDROID.md §11.5。
-- **验证**：Android 11 模拟器 #view 横向无溢出（383=383，document 393）；删除按钮 x=103..185 可见；确认删除后 POST /api/models/remove -> 200、iles/models/ 仅剩 silero_vad.onnx、toast「已删除 SenseVoice Small，释放 228 MB」。截图：ndroid-v103-models-fixed.png、ndroid-v103-models-deleted.png、ndroid-v103-icon-appinfo.png、_wip-models-mobile-confirm.png（demo 确认弹窗）。
+- **图标**：Android 启动图标改为与 Windows 相同（windows/resources/app-256.png），由 android/scripts/gen_icons.py 生成 mipmap 与 108dp 自适应前景；非 UI 层，见 docs/ANDROID.md §11.5。
+- **验证**：Android 11 模拟器 #view 横向无溢出（383=383，document 393）；删除按钮 x=103..185 可见；确认删除后 POST /api/models/remove -> 200、iles/models/ 仅剩 silero_vad.onnx、toast「已删除 SenseVoice Small，释放 228 MB」。截图：android-v103-models-fixed.png、android-v103-models-deleted.png、android-v103-icon-appinfo.png、_wip-models-mobile-confirm.png（demo 确认弹窗）。
 - **旧版提示**：1.0.2 的 .view 横向裁切且无横向滚动，删除按钮无法点到；请升级 1.0.3。
+
+### 12.5 v1.0.4 字幕样式 WYSIWYG、预览代理与图标/目录（2026-12-20/21）
+
+- **字号基准**：预览统一以 1080p 设计画布换算（ontPx = fontSize × stageH / 1080），不再在手机端用 760 参考（旧版预览比烧录大 42%）；stage 用 height:0 + padding-top 并随视频宽高比，兼容 Chrome 83 / ColorOS 老 WebView，竖屏 WYSIWYG。
+- **libass 补偿**：libass 实际字号≈CSS 的 0.69×，ASS 字号乘 1.45（LIBASS_FONT_SCALE），预览 46px ↔ 成片 46px 等效；字号 46 预览/成片 normalized 文字宽 0.3544/0.3542，黑底 42 为 0.3231/0.3234。
+- **底框**：bgEnabled 时 ASS BorderStyle=3、OutlineColour=bgColor@(1-bgOpacity)、Outline=0.14×设计字号、Shadow=0；预览 CSS 背景/内边距/直角一致；不再出现“黑底字幕无底框/像半透明”。
+- **描边**：成片由 libass 沿字外描边；预览不用 -webkit-text-stroke（会向字内描边、旧 WebView 不支持 paint-order），改为 20 向 	ext-shadow 环 + 与 ASS 相同的右下阴影；无字内黑边。
+- **文字不透明度**：新增 	extOpacity（默认 1.0=100%），字号区滑块 50–100%；预览 
+gba(textColor,textOpacity)，ASS PrimaryColour alpha=(1-opacity)×255；与底框 bgOpacity 独立。默认成片文字 100% 不透明。
+- **选色**：文字 16 色、描边 10 色、底框 10 色（26 色块，title 显示色值）+ 原 5 个风格预设；字号/透明度/颜色/描边实时更新预览、数值与摘要并自动保存。
+- **预览代理**：工作台/样式页打开 10-bit/HDR/HEVC 原片时显示“正在生成兼容预览… N%”；完成后自动切换为 H.264 720p 代理（原片不变）；代理缓存于 iles/media/<name>.preview.mp4；旧项目 ideoWidth=0 自动触发；失败显示原因与重试提示。截图 android-v104-proxy-progress.png。
+- **图标**：见 §12.4/v1.0.3 的教训——adaptive 不得 full-bleed；v1.0.4 改为 66dp 安全区内波形 glyph + 渐变背景；App info 截图 android-v104-icon.png。
+- **打开目录**：直接目录 URI 失败/无 Activity → SAF 选择器定位输出目录；错误信息给出路径；截图 android-v104-picker-fallback.png。
+- **烧录完成卡片**：新增编码模式与耗时/倍速 chip（“硬件编码（MediaCodec）”/“软件编码（OpenH264 8 线程）”、“X s · Y×”）；烧录中提示“正在烧录字幕（硬件编码/烧录）… N%”。
+- **证据**：deliverables/android-1.0.4-test-log.txt、docs/screenshots/android-v104-*.png。
 

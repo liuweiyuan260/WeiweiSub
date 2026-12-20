@@ -268,12 +268,12 @@ Webview 补丁（`windows/third/webview/.../win32_edge.hh`）：`embed()` 的 us
 
 - 工具：Inno Setup 6.4.3（ISCC.exe），脚本 windows/installer/WeiweiSub.iss，输出 windows/dist/WeiweiSub-Setup-1.1.0.exe（#define MyAppVersion "1.1.0"，DisableDirPage=no 安装目录页始终显示）。
 - 安装到用户所选目录（默认 {localappdata}\\Programs\\WeiweiSub，**按用户，无需管理员**，PrivilegesRequired=lowest）；AppId 固定 GUID（1.0→1.1 覆盖升级，保留 %LOCALAPPDATA%\\WeiweiSub 与用户目录数据）；MinVersion=10.0.17763、ArchitecturesAllowed=x64compatible；AppMutex=Local\\WeiweiSub.SingleInstance + CloseApplications=yes；RestartApplications=no。
-- 向导：WizardStyle=modern，**英文 + 简体中文**（windows/installer/langs/ChineseSimplified.isl 随包 → pp\langs\）；启动时检查 WebView2 Runtime 注册表项，缺失给中文提示但不阻止安装。
+- 向导：WizardStyle=modern，**英文 + 简体中文**（windows/installer/langs/ChineseSimplified.isl 随包 → app\langs\）；启动时检查 WebView2 Runtime 注册表项，缺失给中文提示但不阻止安装。
 - 开始菜单：WeiweiSub、卸载 WeiweiSub；可选桌面快捷方式（默认不勾选）；图标 
 esources/app.ico。[Files] 为 dist\app\*，Excludes: "_tmp\*,*.pdb,*.log,*.part"；[UninstallDelete] 清理 web/ resources/ langs/；[UninstallRun] 先 	askkill /IM WeiweiSub.exe /F；卸载保留 %LOCALAPPDATA%\\WeiweiSub（settings.json、模型、日志、WebView2 profile）与自定义输出目录/Documents/Videos 作品。
 - 安装后布局 = windows/dist/app/：WeiweiSub.exe（1,936,384 B，v1.1.0）、WebView2Loader.dll、web/（9 文件：app.css **197,479 B**、app.js **372,092 B**、demo.js 14,682 B、index.html 20,848 B、assets 5 文件）、
 esources/{app.ico, ffmpeg.exe, model_registry.json, models/silero_vad.onnx, models/qwen/cpu/*(13), sherpa/*, genai/*}。**不含 ASR 模型**；Qwen 随包 754,680,410 B。
-- 校验：innoextract -l → **35 条目**；含 pp\langs\ChineseSimplified.isl；无 _tmp/.pdb/.part；Qwen 13 文件（text.onnx.data 514 MiB 等）、sherpa/GenAI/ORT、ffmpeg 83.6 MiB、web 9 文件、silero_vad、app.ico。uild_installer.ps1 自动检查 forbidden 条目并失败即中止。
+- 校验：innoextract -l → **35 条目**；含 app\langs\ChineseSimplified.isl；无 _tmp/.pdb/.part；Qwen 13 文件（text.onnx.data 514 MiB 等）、sherpa/GenAI/ORT、ffmpeg 83.6 MiB、web 9 文件、silero_vad、app.ico。build_installer.ps1 自动检查 forbidden 条目并失败即中止。
 - 体积：**647,483,201 B（617.5 MiB）**，SHA-256 a38c36f4879e5d8d0d63a28a8508ea5c904a71140e63835c79b1900eb53d6ff，构建 143s（TEMP/TMP 指向 D:）。旧 1.0.0 安装包保留在 windows/dist/WeiweiSub-Setup-1.0.0.exe（sha 366f387d…），不进入 deliverables。
 - 安装/卸载验证：
   - DSH 沙箱禁止 HKCU 卸载键与 %APPDATA% 开始菜单写入 → Inno 自动回滚（错误 5），无法在沙箱内完成带快捷方式的真实安装；Start-Process 安装器在本沙箱进一步表现为挂起，因此本轮未取得安装截图。**1.0.0 已由用户在真实 Windows 上安装并跑通**；1.1.0 沿用同一 Inno 工程（仅版本、安装目录页、中文语言、payload 更新），需在普通桌面执行一次覆盖安装确认。

@@ -323,20 +323,68 @@ class Outputs(private val app: Application, val exportsDir: File) {
         val p = path.trimEnd('/', '\\')
         val dl = publicDownloadsPath().trimEnd('/', '\\')
         val mv = publicMoviesPath().trimEnd('/', '\\')
-        return when (p) {
-            dl -> "Download/WeiweiSub"
-            mv -> "Movies/WeiweiSub"
-            dl.substringBeforeLast('/') -> "Download"
-            mv.substringBeforeLast('/') -> "Movies"
+        val dlParent = dl.substringBeforeLast('/')
+        val mvParent = mv.substringBeforeLast('/')
+        return when {
+            p == dl -> "Download/WeiweiSub"
+            p == mv -> "Movies/WeiweiSub"
+            p == dlParent -> "Download"
+            p == mvParent -> "Movies"
+            // Sub-folders are not used by the app; do NOT map arbitrary paths (e.g. app
+            // private dirs) to Download — the old fallback did that and opened the wrong
+            // place or failed with "can't open directory".
             else -> null
         }
     }
 
+    /** True when [path] points at one of the app's public output folders (or their parent). */
+    fun isDirectoryTarget(path: String): Boolean {
+        if (path.startsWith("content://")) return false
+        if (directoryDocId(path) != null) return true
+        return File(path).isDirectory
+    }
+
+    /**
+     * Some OEM file managers (ColorOS / HarmonyOS) reject a direct ExternalStorageProvider
+     * directory URI, or the folder does not exist yet (e.g. before the first export).
+     * Resolve to the closest existing folder we can open, or null to use the SAF picker.
+     */
+    private fun existingDirForOpen(path: String): String? {
+        if (path.startsWith("content://")) return null
+        val p = path.trimEnd('/', '\\')
+        // Under scoped storage File.isDirectory() can be false for a public folder that
+        // MediaStore created; trust the known Download/Movies mapping instead of probing
+        // the filesystem (which previously made every direct folder open fall back).
+        if (directoryDocId(p) != null) {
+            if (File(p).isDirectory) return p
+            // Do not create public dirs with File.mkdirs() on API 29+ (it fails under
+            // scoped storage); the Files app opens the existing mapped folder. If the
+            // folder truly does not exist, the picker fallback opens its parent.
+            return p
+        }
+        var f = File(p)
+        if (f.isDirectory) return f.absolutePath
+        var guard = 0
+        while (guard++ < 4) {
+            f = f.parentFile ?: return null
+            if (f.isDirectory || directoryDocId(f.absolutePath) != null) return f.absolutePath
+        }
+        return null
+    }
+
+    private fun docUri(relId: String): Uri =
+        android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$relId")
+
     fun buildOpenIntent(path: String): Intent? {
-        val dirId = directoryDocId(path)
-        if (dirId != null) {
+        if (isDirectoryTarget(path)) {
+            val existing = existingDirForOpen(path) ?: return null
+            val dirId = directoryDocId(existing) ?: return null
             return try {
-                val uri = android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$dirId")
+                // Do NOT preflight with ContentResolver.query(): apps may not open the
+                // ExternalStorageProvider directly (SecurityException "Permission Denial"),
+                // while handing the document URI to the Files activity works. If no
+                // activity accepts it, Api.systemOpen falls back to buildPickerIntent().
+                val uri = docUri(dirId)
                 Intent(Intent.ACTION_VIEW).apply {
                     setDataAndType(uri, android.provider.DocumentsContract.Document.MIME_TYPE_DIR)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -352,6 +400,38 @@ class Outputs(private val app: Application, val exportsDir: File) {
             setDataAndType(uri, mime)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         }
+    }
+
+    /**
+     * Reliable fallback for "打开目录" on OEMs that cannot view ExternalStorageProvider
+     * directory URIs: open the system SAF document picker at the folder (the same picker
+     * that works for importing media). The user immediately sees the exported files and
+     * can tap one to open it.
+     */
+    fun buildPickerIntent(path: String): Intent? {
+        val dir = existingDirForOpen(path.ifBlank { publicMoviesPath() })
+            ?: existingDirForOpen(publicMoviesPath())
+            ?: existingDirForOpen(publicDownloadsPath())
+        val dirId = dir?.let { directoryDocId(it) } ?: "Download"
+        val uri = docUri(dirId)
+        return try {
+            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("*/*"))
+                if (Build.VERSION.SDK_INT >= 26) putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        } catch (e: Throwable) {
+            Log.w(tag, "picker intent failed: ${JsonUtil.errorMessage(e)}")
+            null
+        }
+    }
+
+    /** Human-readable location for error messages when no system UI can be launched. */
+    fun openTargetDescription(path: String): String {
+        val existing = existingDirForOpen(path)
+        return existing ?: path
     }
 
     fun buildShareIntent(path: String): Intent? {

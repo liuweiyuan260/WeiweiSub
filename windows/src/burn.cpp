@@ -17,6 +17,7 @@ struct StyleOpts {
   std::string outlineColor = "#000000";
   double outlineWidth = 3;
   double shadow = 1;
+  double textOpacity = 1;
   bool bgEnabled = false;
   std::string bgColor = "#000000";
   double bgOpacity = 0.55;
@@ -54,6 +55,7 @@ static StyleOpts parseStyle(const Json &j) {
   s.outlineColor = jstr(j, "outlineColor", "#000000");
   s.outlineWidth = clampd(jnum(j, "outlineWidth", 3), 0, 24);
   s.shadow = clampd(jnum(j, "shadow", 1), 0, 10);
+  s.textOpacity = clampd(jnum(j, "textOpacity", 1), 0, 1);
   s.bgEnabled = jbool(j, "bgEnabled", false);
   s.bgColor = jstr(j, "bgColor", "#000000");
   s.bgOpacity = clampd(jnum(j, "bgOpacity", 0.55), 0, 1);
@@ -229,10 +231,16 @@ std::string buildAss(const std::vector<Cue> &cues, const Json &styleJson,
   double outlineAlpha = st.bgEnabled ? (1.0 - st.bgOpacity) : 0.0;
   std::string outlineColour = st.bgEnabled ? assColor(st.bgColor, outlineAlpha)
                                            : assColor(st.outlineColor, 0);
-  std::string primary = assColor(st.textColor, 0);
+  std::string primary = assColor(st.textColor, 1.0 - st.textOpacity);
   std::string back = assColor("#000000", 0.55);
   int borderStyle = st.bgEnabled ? 3 : 1;
-  double outline = st.bgEnabled ? 4 : st.outlineWidth;
+  // Match the preview: ASS BorderStyle=3 uses OutlineColour for the box and Outline
+  // as uniform padding (0.14em); no shadow on the box.
+  double outline = st.bgEnabled ? std::max(3.0, 0.14 * st.fontSize) : st.outlineWidth;
+  double shadow = st.bgEnabled ? 0.0 : st.shadow;
+  // libass renders Fontsize ~0.69x of a CSS em; compensate so burnt text matches the
+  // WebView preview (same 1.45 factor as the Android Ass builder).
+  double assFontSize = st.fontSize * 1.45;
   int marginSide =
       static_cast<int>(std::lround(playResX * (100.0 - st.maxWidth) / 200.0));
   if (marginSide < 0) marginSide = 0;
@@ -257,9 +265,9 @@ std::string buildAss(const std::vector<Cue> &cues, const Json &styleJson,
   char styleBuf[1024];
   std::snprintf(styleBuf, sizeof(styleBuf),
                 "Style: Default,%s,%.2f,%s,%s,%s,%s,%d,0,0,0,100,100,0,0,%d,%.2f,%.2f,%d,%d,%d,%d,1\n",
-                fontName.c_str(), st.fontSize, primary.c_str(), primary.c_str(),
+                fontName.c_str(), assFontSize, primary.c_str(), primary.c_str(),
                 outlineColour.c_str(), back.c_str(), st.bold ? -1 : 0,
-                borderStyle, outline, st.shadow, alignment, marginSide,
+                borderStyle, outline, shadow, alignment, marginSide,
                 marginSide, static_cast<int>(std::lround(st.marginV)));
   out += styleBuf;
   out += "\n[Events]\n";

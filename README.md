@@ -11,10 +11,10 @@
 
 | 平台 | 安装包 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| Windows 10/11 x64 | [WeiweiSub-Setup-1.1.0.exe](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/WeiweiSub-Setup-1.1.0.exe) | 617.5 MiB（647,483,201 B） | `fa38c36f4879e5d8d0d63a28a8508ea5c904a71140e63835c79b1900eb53d6ff` |
+| Windows 10/11 x64 | [WeiweiSub-Setup-1.1.0.exe](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.2/WeiweiSub-Setup-1.1.0.exe) | 617.5 MiB（647,483,201 B） | `fa38c36f4879e5d8d0d63a28a8508ea5c904a71140e63835c79b1900eb53d6ff` |
 | Android 7.0+ arm64 | [WeiweiSub-1.0.2.apk](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.0/WeiweiSub-1.0.2.apk) | 750.1 MiB（786,549,860 B） | `d7e6fdd4f41933edb270e869f96fca3823be7293b6af92818876166e6aab3f9c` |
 
-> 校验文件：[SHA256SUMS.txt](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.1/SHA256SUMS.txt)。Windows 安装包/Android APK 均为自签名；Windows SmartScreen 提示「未知发布者」时选「更多信息 → 仍要运行」，Android 首次安装需允许「未知来源应用」。
+> 校验文件：[SHA256SUMS.txt](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.2/SHA256SUMS.txt)。Windows 安装包/Android APK 均为自签名；Windows SmartScreen 提示「未知发布者」时选「更多信息 → 仍要运行」，Android 首次安装需允许「未知来源应用」。
 
 ## 截图
 
@@ -79,16 +79,29 @@
 - 安装向导支持简体中文/英文，安装目录可选（`DisableDirPage=no`）；内置 Qwen 与安装目录固定，C 盘紧张时可安装到 D 盘或卸载后重装到 D 盘（用户数据保留）。
 - 细节与验证：[docs/WINDOWS.md](docs/WINDOWS.md)、[docs/QA_REPORT.md](docs/QA_REPORT.md)（存储专项 214/214、独立 E2E 45/45、旧回归 29/29）。
 
+### Android 1.0.4（2026-12-20/21）
+
+用户真机反馈（OPPO K3 / ColorOS 11.1 / 骁龙 710；华为 Mate80；Pocket 4P 10-bit 1080p30 原片）：
+
+- **10-bit 原片黑屏**：原片在 WebView 中 
+eadyState=4 但 ideoWidth=0；新增按需 H.264 720p 预览代理（/api/media/preview，缓存、后台进度、AAC 直拷、去 DJI 数据轨），原片仍用于 ASR/烧录；stage 改 padding-top 兼容老 WebView 并按视频宽高比。实测代理 H.264 Constrained Baseline yuv420p 1280×720 + AAC，工作台 ideoWidth=1280。
+- **烧录提速**：OpenH264 -threads 8（5s 1080p 基准 23.38s→14.60s，约 1.6×）+ 硬件 h264_mediacodec 编码探测/超时回退（模拟器跳过；旧 -f null 误判已修）+ AAC 直拷；完成卡片显示编码模式与真实耗时/倍速。FFmpegKit 硬件解码不可用（surface NULL）；Mate80 2 分钟实测需真机确认。
+- **字幕 WYSIWYG**：预览统一 1080p 基准（旧手机预览大 42%）；ASS 字号补偿 1.45（libass≈0.69×CSS，旧成片小 31%）；底框 BorderStyle=3 颜色改放 OutlineColour（旧版无底框，像透明）；预览改 20 向 text-shadow 外描边（旧 -webkit-text-stroke 向字内描黑）；	extOpacity 默认 100% 且 50–100% 可调；色块 26 个；实时滑块。实测 46px：预览/成片 normalized 文字宽 0.3544/0.3542；黑底 42：0.3231/0.3234。
+- **图标**：改为 66dp 安全区内纯波形 glyph + 108dp 渐变背景（旧 full-bleed 被遮罩截断）；legacy 44dp 卡片。App info 截图确认完整。
+- **打开目录**：修任意路径误映射 Download、scoped storage 下 mkdirs、OEM 无目录 Activity；直接打开失败自动回退 SAF 选择器并定位输出目录；错误信息带保存路径。实测直接 mode=directory（0.4s）与回退 mode=picker。
+- 测试：50/50 JVM（新增 StyleAssTest 6）、APK 校验 PASS；release **786,615,600 B / SHA b50000dd…**，versionCode 5。详见 [docs/ANDROID.md §11.6](docs/ANDROID.md)、deliverables/android-1.0.4-test-log.txt。
+- 注：Windows 安装包仍为 1.1.0（本次仅 Android 发版）；Windows 源码已同步 libass 字号补偿/文字不透明度/底框参数，后续构建生效。
+
 ### Android 1.0.3（2026-12-19）
 
 用户真机反馈模型中心文字溢出、无法删除模型、图标不好看：
 
 - **根因**：模型卡片的长来源 URL 撑宽移动端网格（1fr 隐含 min-width:auto），.view 横向裁切 → 右侧「当前默认/设为默认」显示不全，垃圾桶删除图标被挤出屏幕。**不是没有删除功能，是按钮被溢出遮挡。**
 - **修复**：网格/卡片/元信息 min-width:0；来源 URL 改为 .mc-meta-text 真正省略号；名称/描述任意换行；删除改为带文字「🗑 删除模型」按钮；移动端操作区独占一行；确认弹窗适配 393px。
-- **删除实测**（Android 11 模拟器）：确认后 POST /api/models/remove -> 200；iles/models/ 仅剩 silero_vad.onnx；toast「已删除 SenseVoice Small，释放 228 MB」；卡片回到「下载模型」；默认模型删除后徽标消失（项目/字幕不受影响，下次需重下）。
+- **删除实测**（Android 11 模拟器）：确认后 POST /api/models/remove -> 200；files/models/ 仅剩 silero_vad.onnx；toast「已删除 SenseVoice Small，释放 228 MB」；卡片回到「下载模型」；默认模型删除后徽标消失（项目/字幕不受影响，下次需重下）。
 - **图标**：gen_icons.py 改为从 windows/resources/app-256.png 生成 mipmap（48–192px）+ 108dp 全幅自适应前景 + mipmap-anydpi-v26（背景 #0B0E14），删除旧纯色条矢量图标；系统 App info 截图确认与 Windows 同款。
 - 模拟器实测：#view 横向 scrollWidth=clientWidth=383、document 393=视口 393，无溢出；删除按钮 x=103..185 完整可见；44 项 JVM 单测通过；release **786,769,244 B / SHA 7f698cd1…**，versionCode 4。
-- 截图：docs/screenshots/android-v103-models-fixed.png、ndroid-v103-models-deleted.png、ndroid-v103-icon-appinfo.png。
+- 截图：docs/screenshots/android-v103-models-fixed.png、android-v103-models-deleted.png、android-v103-icon-appinfo.png。
 
 ### Android 1.0.2（2026-12-19）
 

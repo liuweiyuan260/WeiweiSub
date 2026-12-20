@@ -28,3 +28,4 @@ tests/__pycache__/
 *.part
 .DS_Store
 Thumbs.db
+releases/img/
