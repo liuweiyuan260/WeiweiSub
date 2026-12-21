@@ -1,13 +1,13 @@
 # 更新日志
 
-## v1.1.2 — 2026-12-21（Android 1.0.4）
+## v1.1.2 — 2026-12-21（Windows 1.1.1 + Android 1.0.4）
 
 - 10-bit/HDR/HEVC 原片按需生成 H.264 720p 预览代理（缓存/进度/原片不变）；修复 OPPO K3 等旧 WebView 黑屏与 stage 塌陷。
 - 烧录：硬件 H.264 编码探测+超时回退、OpenH264 8 线程（基准约 1.6×）、AAC 直拷、完成卡片显示编码模式与耗时。
 - 字幕 WYSIWYG：预览/成片统一 1080p 基准、libass 字号补偿 1.45、底框正确、外描边、文字不透明度（默认 100%/可调）、26 色块、实时调节。
 - 图标：66dp 安全区纯波形 glyph + 渐变背景；打开目录：修复映射/scoped storage/OEM 无 Activity，失败自动 SAF 选择器。
 - Android 1.0.4：786,615,600 B，SHA-256 b50000dd06a7bf2fa57bc518e1191052417febe54dde4c457b85890398ba87bc；50/50 单测。
-- Windows 1.1.0 安装包不变（本 Release 仅 Android 发版）。
+- Windows 1.1.1：重构建；合入 Android 1.0.4 字幕样式（字号 ×1.45、底框、外描边、文字不透明度、26 色块、1080p 预览基准）；修复存储目录 ACL（`D:\WeiweiSub` 缺 DELETE → 删模型/导出失败、管理员才正常）：安装器默认目录授权 + post-install 一次 UAC 修复 + 应用自愈 + `Fix-Permissions.cmd`；安装包 647,492,044 B（617.5 MiB） / SHA `2f009f22687e71d58634d36aa05c7de0a15aae7ca3d6c7983c0e4b1e72947dc1`。
 
 ## v1.1.1 — 2026-12-19（Android 1.0.3）
 

@@ -9,7 +9,7 @@ $dist = Join-Path $win 'dist'
 $app = Join-Path $dist 'app'
 $iss = Join-Path $here 'WeiweiSub.iss'
 # Version comes from #define MyAppVersion in WeiweiSub.iss (single source of truth).
-$ver = '1.1.0'
+$ver = '1.1.1'
 if (Test-Path -LiteralPath $iss) {
   $m = Select-String -LiteralPath $iss -Pattern '#define\s+MyAppVersion\s+"([^"]+)"' | Select-Object -First 1
   if ($m -and $m.Matches.Count -gt 0) { $ver = $m.Matches[0].Groups[1].Value }

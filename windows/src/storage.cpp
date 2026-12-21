@@ -1,6 +1,7 @@
 // WeiweiSub v1.1 storage paths: settings.json, migration, folder picker, space checks.
 // Contract: docs/API.md §7.
 #include "app.hpp"
+#include "proc.hpp"
 
 #include <objbase.h>
 #include <shlobj.h>
@@ -11,6 +12,116 @@
 #include <map>
 
 namespace ww {
+
+// ------------------------------------------------- storage permission helpers
+// Why: if a storage folder (e.g. D:\WeiweiSub) was created by an elevated
+// process, it may inherit ACLs like "Users: RX,W" (write but no DELETE). Normal
+// (non-admin) runs can then write new files but fail to delete models / replace
+// exports, while "Run as administrator" works. Registry cannot change NTFS
+// rights; the fix is to grant the current user Modify (M) on these folders.
+static bool canWriteDeleteDir(const std::string &dir) {
+  if (!dirExists(dir)) return false;
+  const std::string test =
+      pathJoin(dir, ".weiweisu_perm_" + std::to_string(GetCurrentProcessId()) +
+                        "_" + std::to_string((unsigned long long)GetTickCount64()) +
+                        ".tmp");
+  // GENERIC_WRITE + DELETE with DELETE_ON_CLOSE: creation fails if either the
+  // write or the delete right is missing; a successful close removes the file.
+  HANDLE h = CreateFileW(w(test).c_str(), GENERIC_WRITE | DELETE, 0, nullptr,
+                         CREATE_ALWAYS,
+                         FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE,
+                         nullptr);
+  if (h == INVALID_HANDLE_VALUE) return false;
+  DWORD wrote = 0;
+  BOOL ok = WriteFile(h, "ok", 2, &wrote, nullptr);
+  CloseHandle(h);
+  if (!ok || wrote != 2) {
+    DeleteFileW(w(test).c_str());
+    return false;
+  }
+  // CloseHandle should have deleted it; if not, try explicitly and verify.
+  if (fileExists(test)) {
+    if (!DeleteFileW(w(test).c_str())) return false;
+  }
+  return !fileExists(test);
+}
+
+static bool grantUserModify(const std::string &dir) {
+  std::string user = getEnv("USERNAME");
+  if (user.empty()) return false;
+  std::string domain = getEnv("USERDOMAIN");
+  std::string sys = getEnv("SystemRoot");
+  if (sys.empty()) sys = "C:\\Windows";
+  std::string icacls = pathJoin(sys, "System32\\icacls.exe");
+  if (!fileExists(icacls)) icacls = "icacls.exe";
+  std::vector<std::string> users = {user};
+  if (!domain.empty()) users.push_back(domain + "\\" + user);
+  for (const auto &u : users) {
+    ProcOptions po;
+    po.exe = icacls;
+    po.args = {dir, "/grant", u + ":(OI)(CI)M", "/T", "/C", "/Q"};
+    po.timeoutMs = 180000;
+    ProcResult pr = runProcess(po);
+    logf("acl grant: dir=%s user=%s exit=%d out=%s", dir.c_str(), u.c_str(),
+         pr.exitCode, pr.out.substr(0, 240).c_str());
+    if (pr.started && pr.exitCode == 0) return true;
+  }
+  return false;
+}
+
+static std::vector<std::string> storageDirsOf(const App &app) {
+  auto st = app.storageState();
+  return {st.modelsDir, st.mediaDir, st.exportsDir, st.videosDir};
+}
+
+bool storageNeedsRepair(const App &app) {
+  for (const auto &d : storageDirsOf(app)) {
+    if (dirExists(d)) {
+      if (!canWriteDeleteDir(d)) return true;
+    } else {
+      // Missing dir: check that its nearest existing ancestor is writable, so
+      // the app can create it on first use.
+      std::string parent = pathDir(d);
+      for (int guard = 0; guard < 8 && !parent.empty() && !dirExists(parent);
+           guard++)
+        parent = pathDir(parent);
+      if (!parent.empty() && dirExists(parent) && !canWriteDeleteDir(parent))
+        return true;
+    }
+  }
+  return false;
+}
+
+bool repairStoragePermissions(App &app, std::string *detail) {
+  bool all = true;
+  std::string fails;
+  for (const auto &d : storageDirsOf(app)) {
+    if (d.empty()) continue;
+    if (!ensureDir(d)) {
+      all = false;
+      fails += d + " (无法创建); ";
+      logf("acl repair: cannot create %s", d.c_str());
+      continue;
+    }
+    if (canWriteDeleteDir(d)) {
+      logf("acl repair: OK %s", d.c_str());
+      continue;
+    }
+    logf("acl repair: not writable/deletable, granting current user Modify: %s",
+         d.c_str());
+    bool granted = grantUserModify(d);
+    bool ok = granted && canWriteDeleteDir(d);
+    if (!ok) {
+      all = false;
+      fails += d + " (权限不足); ";
+      logf("acl repair: FAILED %s (granted=%d)", d.c_str(), granted ? 1 : 0);
+    } else {
+      logf("acl repair: FIXED %s", d.c_str());
+    }
+  }
+  if (detail) *detail = fails;
+  return all;
+}
 
 // ---------------------------------------------------------------- small helpers
 long long lowSpaceThresholdBytes() {
@@ -336,6 +447,13 @@ void initStorage(App &app, const std::vector<std::string> &args) {
   logf("storage: modelsDir=%s mediaDir=%s exportsDir=%s videosDir=%s",
        app.modelsDir.c_str(), app.mediaDir.c_str(), app.exportsDir.c_str(),
        app.videosDir.c_str());
+  // Best-effort ACL self-heal on startup. If this fails (folder owned by
+  // Administrators), GUI mode asks for elevation once (main.cpp) or the
+  // installer's post-install repair handles it.
+  std::string aclDetail;
+  if (!repairStoragePermissions(app, &aclDetail)) {
+    logf("storage: permission repair needed: %s", aclDetail.c_str());
+  }
 }
 
 bool saveStorageSettings(App &app, std::string *err) {
@@ -870,8 +988,13 @@ HttpResponse updateStorageSettings(App &app, const Json &body) {
     app.setStorageState(old);
     return storageErr(500, "保存存储设置失败：" + serr, "save_failed", Json());
   }
-  // Registry reload (keeps defaultModelId valid; model resolution uses new dirs).
+  // Reload models, and make sure newly created/migrated folders are deletable
+  // by the current user (new dirs may inherit a write-only ACL from the drive root).
   loadModels(app);
+  std::string aclDetail;
+  if (!repairStoragePermissions(app, &aclDetail)) {
+    logf("storage: post-update permission repair needed: %s", aclDetail.c_str());
+  }
 
   Json res = Json::object();
   res["ok"] = true;

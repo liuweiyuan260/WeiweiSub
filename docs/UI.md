@@ -254,7 +254,7 @@ hash 路由（后端/宿主可直接导航）：`#/home`、`#/studio`、`#/style
 **已在真实宿主 / 真实 API 上实测**
 - `GET /api/health`、`GET /api/models`：真实模式启动成功，无演示胶囊、`window.WEIWEI_DEMO === false`；`body.platform-windows`；首页空态、模型/存储渲染正常（Lead 亦在 `lead-win-real-home.png` 验证）。演示/真实互不串数据。
 - 真实模型页：3/3 模型 ready；模型占用显示 **598 MB**（按 3 个 ready 模型 `sizeBytes` 汇总，`storage.modelsBytes` 为 0 时回退生效）、可用 186 GB；下载管理空闲；Qwen 已就绪。
-- 真实媒体链路（用 `tests/media/sample_zh.mp4` 预置项目，经由本地静态+API 代理连接真实宿主）：`<video>` 经 `/media?path=…` 加载成功（`readyState=4`、`duration=16.776s`、`1280×720`、无错误）；`/api/media/waveform` 返回并渲染（`aria-valuemax=16780`）；舞台错误态未触发；真实项目标题/素材/时长/自动保存/最近项目正常。
+- 真实媒体链路（用 `tests/media/sample_zh.mp4` 预置项目，经由本地静态+API 代理连接真实宿主）：`<video>` 经 `/media?path=…` 加载成功（`rreadyState=4`、`duration=16.776s`、`1280×720`、无错误）；`/api/media/waveform` 返回并渲染（`aria-valuemax=16780`）；舞台错误态未触发；真实项目标题/素材/时长/自动保存/最近项目正常。
 - 真实转写：从 UI 点击「开始识别」→ `POST /api/transcribe` 成功 → 进度模态出现（`正在加载识别模型… 16%`，SenseVoice 首次加载较慢）→ 宿主日志显示任务实际完成（`transcribe done: cues=3, elapsed≈16.2s`，如 `tr_828a3886`）。期间发现并修复：识别完成时未立即持久化 cues（曾导致任务完成后立刻关页丢结果）；现 `finishTranscribe` 会 `autosave(true)` 立即写入项目与 `currentProjectId`。真实任务恢复（`pending` → 重启后轮询）代码路径已实现，但未能在宿主稳定窗口内完成端到端复测。
 - 自动回退：联调中代理后端返回 502 时，UI 按设计自动进入演示模式并显示「未检测到本机服务」提示条（`body.is-demo.is-fallback`），无 JS 异常——真实故障场景下的回退行为得到一次真实触发验证。
 - `POST /api/media/inspect` 对 `tests/media/sample_zh.mp4` 返回 1280×720 / 16.78s / 750,181 B，与文件一致。
@@ -428,19 +428,19 @@ hash 路由（后端/宿主可直接导航）：`#/home`、`#/studio`、`#/style
 - **UI 修复**：移动端 .model-grid { grid-template-columns: minmax(0, 1fr) }；卡片/元信息/操作区/存储卡 min-width:0；名称、副标题、描述、错误文本 overflow-wrap:anywhere；来源改为 .mc-meta > span > .mc-meta-text（block，overflow:hidden; text-overflow:ellipsis; white-space:nowrap）真正显示省略号；移动端操作区 .mc-actions { flex:1 1 100%; justify-content:flex-start } 独占一行。
 - **删除模型**：ready 卡片按钮由纯图标改为「🗑 删除模型」文字按钮（.mc-del-btn，danger ghost）；点击 openConfirm 弹窗「删除已下载的模型？」→ 取消 / 删除模型；确认后 POST /api/models/remove，清默认偏好、刷新模型；默认模型删除后卡片回到「下载模型」、默认徽标消失。项目/字幕不受影响；本地模型文件被删除，下次需重下。
 - **图标**：Android 启动图标改为与 Windows 相同（windows/resources/app-256.png），由 android/scripts/gen_icons.py 生成 mipmap 与 108dp 自适应前景；非 UI 层，见 docs/ANDROID.md §11.5。
-- **验证**：Android 11 模拟器 #view 横向无溢出（383=383，document 393）；删除按钮 x=103..185 可见；确认删除后 POST /api/models/remove -> 200、iles/models/ 仅剩 silero_vad.onnx、toast「已删除 SenseVoice Small，释放 228 MB」。截图：android-v103-models-fixed.png、android-v103-models-deleted.png、android-v103-icon-appinfo.png、_wip-models-mobile-confirm.png（demo 确认弹窗）。
+- **验证**：Android 11 模拟器 #view 横向无溢出（383=383，document 393）；删除按钮 x=103..185 可见；确认删除后 POST /api/models/remove -> 200、files/models/ 仅剩 silero_vad.onnx、toast「已删除 SenseVoice Small，释放 228 MB」。截图：android-v103-models-fixed.png、android-v103-models-deleted.png、android-v103-icon-appinfo.png、_wip-models-mobile-confirm.png（demo 确认弹窗）。
 - **旧版提示**：1.0.2 的 .view 横向裁切且无横向滚动，删除按钮无法点到；请升级 1.0.3。
 
 ### 12.5 v1.0.4 字幕样式 WYSIWYG、预览代理与图标/目录（2026-12-20/21）
 
-- **字号基准**：预览统一以 1080p 设计画布换算（ontPx = fontSize × stageH / 1080），不再在手机端用 760 参考（旧版预览比烧录大 42%）；stage 用 height:0 + padding-top 并随视频宽高比，兼容 Chrome 83 / ColorOS 老 WebView，竖屏 WYSIWYG。
+- **字号基准**：预览统一以 1080p 设计画布换算（fontPx = fontSize × stageH / 1080），不再在手机端用 760 参考（旧版预览比烧录大 42%）；stage 用 height:0 + padding-top 并随视频宽高比，兼容 Chrome 83 / ColorOS 老 WebView，竖屏 WYSIWYG。
 - **libass 补偿**：libass 实际字号≈CSS 的 0.69×，ASS 字号乘 1.45（LIBASS_FONT_SCALE），预览 46px ↔ 成片 46px 等效；字号 46 预览/成片 normalized 文字宽 0.3544/0.3542，黑底 42 为 0.3231/0.3234。
 - **底框**：bgEnabled 时 ASS BorderStyle=3、OutlineColour=bgColor@(1-bgOpacity)、Outline=0.14×设计字号、Shadow=0；预览 CSS 背景/内边距/直角一致；不再出现“黑底字幕无底框/像半透明”。
-- **描边**：成片由 libass 沿字外描边；预览不用 -webkit-text-stroke（会向字内描边、旧 WebView 不支持 paint-order），改为 20 向 	ext-shadow 环 + 与 ASS 相同的右下阴影；无字内黑边。
-- **文字不透明度**：新增 	extOpacity（默认 1.0=100%），字号区滑块 50–100%；预览 
+- **描边**：成片由 libass 沿字外描边；预览不用 -webkit-text-stroke（会向字内描边、旧 WebView 不支持 paint-order），改为 20 向 text-shadow 环 + 与 ASS 相同的右下阴影；无字内黑边。
+- **文字不透明度**：新增 textOpacity（默认 1.0=100%），字号区滑块 50–100%；预览 
 gba(textColor,textOpacity)，ASS PrimaryColour alpha=(1-opacity)×255；与底框 bgOpacity 独立。默认成片文字 100% 不透明。
 - **选色**：文字 16 色、描边 10 色、底框 10 色（26 色块，title 显示色值）+ 原 5 个风格预设；字号/透明度/颜色/描边实时更新预览、数值与摘要并自动保存。
-- **预览代理**：工作台/样式页打开 10-bit/HDR/HEVC 原片时显示“正在生成兼容预览… N%”；完成后自动切换为 H.264 720p 代理（原片不变）；代理缓存于 iles/media/<name>.preview.mp4；旧项目 ideoWidth=0 自动触发；失败显示原因与重试提示。截图 android-v104-proxy-progress.png。
+- **预览代理**：工作台/样式页打开 10-bit/HDR/HEVC 原片时显示“正在生成兼容预览… N%”；完成后自动切换为 H.264 720p 代理（原片不变）；代理缓存于 files/media/<name>.preview.mp4；旧项目 videoWidth=0 自动触发；失败显示原因与重试提示。截图 android-v104-proxy-progress.png。
 - **图标**：见 §12.4/v1.0.3 的教训——adaptive 不得 full-bleed；v1.0.4 改为 66dp 安全区内波形 glyph + 渐变背景；App info 截图 android-v104-icon.png。
 - **打开目录**：直接目录 URI 失败/无 Activity → SAF 选择器定位输出目录；错误信息给出路径；截图 android-v104-picker-fallback.png。
 - **烧录完成卡片**：新增编码模式与耗时/倍速 chip（“硬件编码（MediaCodec）”/“软件编码（OpenH264 8 线程）”、“X s · Y×”）；烧录中提示“正在烧录字幕（硬件编码/烧录）… N%”。

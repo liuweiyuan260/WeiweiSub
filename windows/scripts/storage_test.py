@@ -246,7 +246,7 @@ def main():
     app = App(root, args.port)
     print("== A. startup defaults / settings shape / health / models", flush=True)
     h = app.start(data)
-    check("health version 1.1.0", h.get("version") == "1.1.0", str(h.get("version")))
+    check("health version 1.1.1", h.get("version") == "1.1.1", str(h.get("version")))
     check("capabilities.customPaths is True", h.get("capabilities", {}).get("customPaths") is True, "")
     check("health.paths.mediaDir present", bool(h.get("paths", {}).get("mediaDir")), "")
     check("health.paths absolute dataDir", os.path.isabs(h.get("paths", {}).get("dataDir", "")), h["paths"].get("dataDir"))

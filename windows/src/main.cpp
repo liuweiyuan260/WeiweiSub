@@ -282,7 +282,7 @@ void onWinBinding(const char *id, const char *req, void * /*arg*/) {
 
 const char *kInitScript = R"JS((function () {
   var boot = {
-    platform: 'windows', app: 'WeiweiSub', version: '1.1.0',
+    platform: 'windows', app: 'WeiweiSub', version: '1.1.1',
     titlebar: true, frameless: true, windowControls: true, host: 'win32-webview2'
   };
   window.__WEIWEI_BOOT__ = boot;
@@ -290,7 +290,7 @@ const char *kInitScript = R"JS((function () {
   window.__weiwei = {
     isDesktop: true,
     platform: 'windows',
-    version: '1.1.0',
+    version: '1.1.1',
     win: function (action) {
       action = String(action || '');
       try {
@@ -349,7 +349,7 @@ void cancelAndWait(App &app, int waitMs) {
 
 void showUsage() {
   const char *u =
-      "WeiweiSub 1.1.0 - Windows 本地字幕工作台\n"
+      "WeiweiSub 1.1.1 - Windows 本地字幕工作台\n"
       "用法: WeiweiSub.exe [选项]\n"
       "  --port N           指定本机 HTTP 端口（默认随机）\n"
       "  --debug            启用 WebView2 开发者工具与详细日志\n"
@@ -360,6 +360,7 @@ void showUsage() {
       "  --web-dir PATH     指定 web/ 静态资源目录\n"
       "  --data-dir PATH    指定数据目录（默认 %LOCALAPPDATA%\\WeiweiSub）\n"
       "  --resources-dir P  指定资源目录（默认 <exe目录>\\resources）\n"
+  "  --repair-permissions  修复存储目录权限（授予当前用户修改/删除权限）后退出\n"
       "  --models-dir PATH  指定 ASR 模型目录（锁定，测试用；默认 <dataDir>\\models）\n"
       "  --media-dir PATH   指定录音目录（锁定，测试用）\n"
       "  --exports-dir PATH 指定导出目录（锁定，测试用）\n"
@@ -429,6 +430,45 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE /*hPrev*/, LPSTR /*cmdLine*/,
     AttachConsole(ATTACH_PARENT_PROCESS);
   }
   g_app = &app;
+
+  // One-time ACL repair mode (invoked by the installer via UAC, by
+  // Fix-Permissions.cmd, or by the GUI's own elevation prompt).
+  if (app.repairPermissionsOnly) {
+    std::string detail;
+    bool ok = repairStoragePermissions(app, &detail);
+    if (ok) {
+      writeStdout("WEIWEI_PERMISSIONS_OK\n");
+      return 0;
+    }
+    writeStdout("WEIWEI_PERMISSIONS_FAILED " + detail + "\n");
+    return 1;
+  }
+
+  // Existing folders created by an elevated process can lack DELETE for the
+  // normal user (deleting models / replacing exports fails, while "Run as
+  // administrator" works). Ask for elevation ONCE to grant the current user
+  // Modify, so later runs never need admin.
+  if (!app.headless && !app.noWebview && storageNeedsRepair(app)) {
+    logf("storage permissions insufficient; launching one-time elevated repair");
+    std::string params = "--repair-permissions --elevated --data-dir \"" +
+                         app.dataDir + "\"";
+    SHELLEXECUTEINFOW sei{};
+    sei.cbSize = sizeof(sei);
+    sei.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
+    std::wstring wExe = w(exePath());
+    std::wstring wParams = w(params);
+    sei.lpVerb = L"runas";
+    sei.lpFile = wExe.c_str();
+    sei.lpParameters = wParams.c_str();
+    sei.nShow = SW_HIDE;
+    bool launched = ShellExecuteExW(&sei) != FALSE;
+    if (launched && sei.hProcess) {
+      WaitForSingleObject(sei.hProcess, 180000);
+      CloseHandle(sei.hProcess);
+    }
+    logf("elevated permission repair launched=%d; needsRepair=%d", launched ? 1 : 0,
+         storageNeedsRepair(app) ? 1 : 0);
+  }
 
   // Start local HTTP server.
   HttpServer server([&app](const HttpRequest &req) { return app.handleRequest(req); });

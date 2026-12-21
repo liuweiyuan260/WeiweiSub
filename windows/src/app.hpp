@@ -17,7 +17,7 @@
 namespace ww {
 
 constexpr const char *kAppName = "WeiweiSub";
-constexpr const char *kVersion = "1.1.0";
+constexpr const char *kVersion = "1.1.1";
 
 // v1.1 storage constants (docs/API.md §7). Threshold is 8 GiB per contract;
 // WEIWEISUB_LOW_SPACE_THRESHOLD_BYTES overrides it for tests only.
@@ -137,6 +137,7 @@ struct App {
   bool multi = false;
   bool noWebview = false;
   bool verbose = false;
+  bool repairPermissionsOnly = false;  // --repair-permissions (one-time ACL repair)
 
   std::string exeDir;
   std::string resDir;
@@ -260,6 +261,13 @@ struct App {
 // storage.cpp (v1.1 storage paths, settings.json, migration, folder picker, space checks)
 void initStorage(App &app, const std::vector<std::string> &args);
 bool saveStorageSettings(App &app, std::string *err);
+// True if a configured storage dir exists but current user cannot create+delete
+// a temp file in it (typical: folder created by an elevated process; ACL only
+// grants Users RX/W, no DELETE -> deleting models/exports fails).
+bool storageNeedsRepair(const App &app);
+// Best-effort: ensure dirs exist, test write+delete, grant current user Modify
+// (icacls) where needed. Returns true if all dirs are writable+deletable.
+bool repairStoragePermissions(App &app, std::string *detail);
 long long lowSpaceThresholdBytes();
 bool getVolumeSpace(const std::string &path, long long *freeBytes,
                     long long *totalBytes);

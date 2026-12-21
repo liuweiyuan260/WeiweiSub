@@ -156,6 +156,8 @@ bool App::init(const std::vector<std::string> &args, std::string *err) {
     else if (a == "--no-webview") noWebview = true;
     else if (a == "--multi") multi = true;
     else if (a == "--verbose") verbose = true;
+    else if (a == "--repair-permissions") repairPermissionsOnly = true;
+    else if (a == "--elevated") { /* accepted marker for the UAC helper */ }
     else if (a == "--port") portOverride = std::atoi(next().c_str());
     else if (startsWith(a, "--port=")) portOverride = std::atoi(a.substr(7).c_str());
     else if (a == "--web-dir") webOverride = next();

@@ -1,6 +1,6 @@
 # WeiweiSub Windows 客户端（C++20 / Win32 / WebView2）实现与验证
 
-> 版本 **1.1.0** · 2026-12-19（v1.1：存储路径可配置，见 §5.9/§11；v1.0 于 2026-12-18 交付）· 范围：`weiweiSub/windows/**`、`docs/WINDOWS.md`、`docs/screenshots/win-*`
+> 版本 **1.1.1** · 2026-12-21（v1.1.1：目录权限修复 + 字幕样式对齐 Android 1.0.4；v1.1：存储路径可配置；v1.0 于 2026-12-18 交付）· 范围：`weiweiSub/windows/**`、`docs/WINDOWS.md`、`docs/screenshots/win-*`
 > 共享 Web UI（`weiweiSub/web/**`，由 web-ui 交付）原样打进安装包，C++ 宿主通过 `http://127.0.0.1:<随机端口>/` 提供本机 API 与静态资源，并用 WebView2 内嵌显示（无浏览器、无地址栏）。
 
 ---
@@ -9,8 +9,8 @@
 
 | 交付物 | 路径 | 说明 |
 | --- | --- | --- |
-| Windows 安装包 | `windows/dist/WeiweiSub-Setup-1.1.0.exe`（并复制到 `deliverables/`） | Inno Setup 6.4.3；中/英向导、安装目录可选；内置 Qwen3.5-0.8B、FFmpeg、sherpa-onnx、ORT/GenAI 运行时；ASR 模型应用内下载；v1.1 存储路径可配置。旧 `WeiweiSub-Setup-1.0.0.exe` 留在 `windows/dist/` 供回退 |
-| 安装包校验 | `windows/dist/WeiweiSub-Setup-1.1.0.sha256` | SHA-256 `fa38c36f…`（617.5 MiB） |
+| Windows 安装包 | `windows/dist/WeiweiSub-Setup-1.1.1.exe`（并复制到 `deliverables/`） | Inno Setup 6.4.3；中/英向导、安装目录可选；内置 Qwen3.5-0.8B、FFmpeg、sherpa-onnx、ORT/GenAI 运行时；ASR 模型应用内下载；v1.1 存储路径可配置。旧 `WeiweiSub-Setup-1.0.0.exe` 留在 `windows/dist/` 供回退 |
+| 安装包校验 | `windows/dist/WeiweiSub-Setup-1.1.1.sha256` | SHA-256 `2f009f22……`（647,492,044 B（617.5 MiB）） |
 | 可运行程序（staging，即安装后布局） | `windows/dist/app/` | `WeiweiSub.exe`（1,936,384 B）、`WebView2Loader.dll`、`web/`、`resources/` |
 | 源码 | `windows/src/` | 9 个 C++20 翻译单元（含 v1.1 `storage.cpp`）+ 头文件（见 §2） |
 | 构建脚本 | `windows/build.ps1`、`windows/installer/build_installer.ps1`、`windows/scripts/make_icon.py` | 编译 + staging + 安装包 |
@@ -264,17 +264,17 @@ Webview 补丁（`windows/third/webview/.../win32_edge.hh`）：`embed()` 的 us
 
 ---
 
-## 6. 安装包（v1.1.0）
+## 6. 安装包（v1.1.1）
 
-- 工具：Inno Setup 6.4.3（ISCC.exe），脚本 windows/installer/WeiweiSub.iss，输出 windows/dist/WeiweiSub-Setup-1.1.0.exe（#define MyAppVersion "1.1.0"，DisableDirPage=no 安装目录页始终显示）。
+- 工具：Inno Setup 6.4.3（ISCC.exe），脚本 windows/installer/WeiweiSub.iss，输出 windows/dist/WeiweiSub-Setup-1.1.1.exe（#define MyAppVersion "1.1.1"，DisableDirPage=no 安装目录页始终显示）。
 - 安装到用户所选目录（默认 {localappdata}\\Programs\\WeiweiSub，**按用户，无需管理员**，PrivilegesRequired=lowest）；AppId 固定 GUID（1.0→1.1 覆盖升级，保留 %LOCALAPPDATA%\\WeiweiSub 与用户目录数据）；MinVersion=10.0.17763、ArchitecturesAllowed=x64compatible；AppMutex=Local\\WeiweiSub.SingleInstance + CloseApplications=yes；RestartApplications=no。
 - 向导：WizardStyle=modern，**英文 + 简体中文**（windows/installer/langs/ChineseSimplified.isl 随包 → app\langs\）；启动时检查 WebView2 Runtime 注册表项，缺失给中文提示但不阻止安装。
 - 开始菜单：WeiweiSub、卸载 WeiweiSub；可选桌面快捷方式（默认不勾选）；图标 
-esources/app.ico。[Files] 为 dist\app\*，Excludes: "_tmp\*,*.pdb,*.log,*.part"；[UninstallDelete] 清理 web/ resources/ langs/；[UninstallRun] 先 	askkill /IM WeiweiSub.exe /F；卸载保留 %LOCALAPPDATA%\\WeiweiSub（settings.json、模型、日志、WebView2 profile）与自定义输出目录/Documents/Videos 作品。
-- 安装后布局 = windows/dist/app/：WeiweiSub.exe（1,936,384 B，v1.1.0）、WebView2Loader.dll、web/（9 文件：app.css **197,479 B**、app.js **372,092 B**、demo.js 14,682 B、index.html 20,848 B、assets 5 文件）、
+esources/app.ico。[Files] 为 dist\app\*，Excludes: "_tmp\*,*.pdb,*.log,*.part"；[UninstallDelete] 清理 web/ resources/ langs/；[UninstallRun] 先 taskkill /IM WeiweiSub.exe /F；卸载保留 %LOCALAPPDATA%\\WeiweiSub（settings.json、模型、日志、WebView2 profile）与自定义输出目录/Documents/Videos 作品。
+- 安装后布局 = windows/dist/app/：WeiweiSub.exe（1,936,384 B，v1.1.1）、WebView2Loader.dll、web/（9 文件：app.css **199,054 B**、app.js **380,630 B**、demo.js 14,682 B、index.html 20,848 B、assets 5 文件）、
 esources/{app.ico, ffmpeg.exe, model_registry.json, models/silero_vad.onnx, models/qwen/cpu/*(13), sherpa/*, genai/*}。**不含 ASR 模型**；Qwen 随包 754,680,410 B。
 - 校验：innoextract -l → **35 条目**；含 app\langs\ChineseSimplified.isl；无 _tmp/.pdb/.part；Qwen 13 文件（text.onnx.data 514 MiB 等）、sherpa/GenAI/ORT、ffmpeg 83.6 MiB、web 9 文件、silero_vad、app.ico。build_installer.ps1 自动检查 forbidden 条目并失败即中止。
-- 体积：**647,483,201 B（617.5 MiB）**，SHA-256 a38c36f4879e5d8d0d63a28a8508ea5c904a71140e63835c79b1900eb53d6ff，构建 143s（TEMP/TMP 指向 D:）。旧 1.0.0 安装包保留在 windows/dist/WeiweiSub-Setup-1.0.0.exe（sha 366f387d…），不进入 deliverables。
+- 体积：**647,483,201 B（617.5 MiB）**，SHA-256 fa38c36f4879e5d8d0d63a28a8508ea5c904a71140e63835c79b1900eb53d6ff，构建 143s（TEMP/TMP 指向 D:）。旧 1.0.0 安装包保留在 windows/dist/WeiweiSub-Setup-1.0.0.exe（sha 366f387d…），不进入 deliverables。
 - 安装/卸载验证：
   - DSH 沙箱禁止 HKCU 卸载键与 %APPDATA% 开始菜单写入 → Inno 自动回滚（错误 5），无法在沙箱内完成带快捷方式的真实安装；Start-Process 安装器在本沙箱进一步表现为挂起，因此本轮未取得安装截图。**1.0.0 已由用户在真实 Windows 上安装并跑通**；1.1.0 沿用同一 Inno 工程（仅版本、安装目录页、中文语言、payload 更新），需在普通桌面执行一次覆盖安装确认。
   - 安装目录布局已通过 innoextract -e 展开 + --headless 运行验证（1.0 验证；1.1 的 staging 同布局）；存储迁移/导出/烧录/下载均在 v1.1 exe 上以真实数据验证（见 §5.9 与 evidence/storage_test.log）。
@@ -377,3 +377,30 @@ deliverables\WeiweiSub-Setup-1.0.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART 
 - [x] 安装包：Inno Setup（按用户、开始菜单/桌面/卸载/AppMutex/WebView2 检查；Qwen 随包；ASR 不随包；无 `_tmp`/pdb）
 - [x] 证据/文档：`docs/WINDOWS.md`、`windows/dist/evidence/*`、`docs/screenshots/win-*`、`deliverables/`
 - [ ] 非沙箱：WebView2 渲染/窗口交互、真实 hf-mirror 下载、完整安装/卸载/快捷方式、真实麦克风录音（见 §9）
+
+## 12. v1.1.1：存储目录权限修复 + 字幕样式对齐（2026-12-21）
+
+### 12.1 用户反馈与根因
+- Windows 端保存/删除模型、导出文件失败，以管理员身份运行正常。
+- 本机复现：`settings.json` 指向 `D:\WeiweiSub\{models,recordings,exports,videos}`，ACL 为
+  `SYSTEM:F / Administrators:F / Users:(RX,W)`；普通用户可写但**无 DELETE/MODIFY**，删模型/替换导出失败；
+  `D:\` 根对普通用户仅 `RX`，提升进程创建的目录会继承该 ACL。**注册表不能授予 NTFS 权限**。
+
+### 12.2 修复
+- 安装器：`[Dirs]` 为 `%LOCALAPPDATA%\WeiweiSub\...` 授予 Users Modify；`CurStepChanged(ssPostInstall)`
+  用 `ShellExec('runas', ...)` 运行 `WeiweiSub.exe --repair-permissions --elevated --data-dir ...`（一次 UAC）。
+- 应用：`storage.cpp` 新增 `canWriteDeleteDir`（`GENERIC_WRITE|DELETE` + `DELETE_ON_CLOSE` 真实创建/删除测试）、
+  `grantUserModify`（`icacls /grant <user>:(OI)(CI)M /T`）、`repairStoragePermissions`、`storageNeedsRepair`；
+  `initStorage` 与存储更新/迁移后自动修复；GUI 启动仍不足则 `ShellExecuteExW(runas)` 弹一次 UAC。
+- CLI：`--repair-permissions`；安装目录/交付物 `Fix-Permissions.cmd` 一键 UAC 修复。
+- 新建/迁移目录立即校验授权；之后无需管理员运行。
+- 样式：共享 `web/` 与 Android 1.0.4 一致；`burn.cpp` 增加 `textOpacity`、底框 `BorderStyle=3 + OutlineColour`、
+  `Shadow=0`、字号 ×1.45 补偿；版本 1.1.0→1.1.1。
+
+### 12.3 验证
+- `--version` 1.1.1；headless `/api/health` version 1.1.1；12s 1080p 3 条烧录 14.2–14.3s；
+  默认 46px / 黑底 42px / 文字不透明度 70% 抽帧正常（底框、半透文字、外描边）。截图 `windows-v111-burn-*.png`。
+- 安装包：647,492,044 B（617.5 MiB），SHA-256 `2f009f22687e71d58634d36aa05c7de0a15aae7ca3d6c7983c0e4b1e72947dc1`；innoextract 含 `Fix-Permissions.cmd`；`InstallLocation` 升级为 1.1.1。
+- 权限修复：D:\WeiweiSub ACL 已确认缺 DELETE；`--repair-permissions` 在可写目录成功路径验证；
+  DSH 工具会话为 Low 完整性，无法代替普通用户验证 D:\ 写入，需安装 1.1.1 允许 UAC 后实测删除模型/覆盖导出。
+

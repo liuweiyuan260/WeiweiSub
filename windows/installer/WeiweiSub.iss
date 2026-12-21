@@ -4,7 +4,7 @@
 ; ASR models (SenseVoice/Paraformer/Whisper) are downloaded in-app from the model center.
 
 #define MyAppName "WeiweiSub"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.1.1"
 #define MyAppPublisher "WeiweiSub"
 #define MyAppURL "https://github.com/weiweisub"
 #define MyAppExeName "WeiweiSub.exe"
@@ -19,11 +19,11 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
-VersionInfoVersion=1.1.0.0
+VersionInfoVersion=1.1.1.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription=WeiweiSub 本地字幕工作台 安装程序
 VersionInfoProductName={#MyAppName}
-VersionInfoProductVersion=1.1.0.0
+VersionInfoProductVersion=1.1.1.0
 ; Per-user install, no administrator rights needed.
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\WeiweiSub
@@ -68,6 +68,18 @@ Name: "quicklaunchicon"; Description: "{cm:CreateQuickLaunchIcon}"; GroupDescrip
 Source: "..\dist\app\*"; DestDir: "{app}"; Excludes: "_tmp\*,*.pdb,*.log,*.part"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Optional Chinese translation files (if downloaded by build_installer.ps1)
 Source: "langs\*.isl"; DestDir: "{app}\langs"; Flags: ignoreversion skipifsourcedoesntexist
+; One-click elevated repair for existing custom storage folders (e.g. D:\WeiweiSub).
+Source: "Fix-Permissions.cmd"; DestDir: "{app}"; Flags: ignoreversion
+
+[Dirs]
+; Per-user app data: create with Modify for Users so model download/delete and
+; exports work without running as administrator even if the drive root is
+; read-only for normal users.
+Name: "{localappdata}\WeiweiSub"; Permissions: users-modify; Flags: uninsneveruninstall
+Name: "{localappdata}\WeiweiSub\models"; Permissions: users-modify; Flags: uninsneveruninstall
+Name: "{localappdata}\WeiweiSub\media"; Permissions: users-modify; Flags: uninsneveruninstall
+Name: "{localappdata}\WeiweiSub\exports"; Permissions: users-modify; Flags: uninsneveruninstall
+Name: "{localappdata}\WeiweiSub\videos"; Permissions: users-modify; Flags: uninsneveruninstall
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\resources\app.ico"; Comment: "WeiweiSub 本地字幕工作台"
@@ -110,5 +122,31 @@ begin
            'WeiweiSub 的界面需要 WebView2 才能显示（Windows 11 通常已内置）。' + #13#10 +
            '安装完成后请先安装 WebView2 Runtime（https://developer.microsoft.com/microsoft-edge/webview2/），再启动 WeiweiSub。' + #13#10 +
            '仍可继续完成安装。', mbInformation, MB_OK);
+  end;
+end;
+
+// One-time ACL repair after install: grants the current user Modify on the
+// configured storage folders (e.g. D:\WeiweiSub) so deleting models / replacing
+// exports works without "Run as administrator". Uses a single UAC prompt; if the
+// user cancels, installation still succeeds and the app can repair on first run.
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  ResultCode: Integer;
+  Params: String;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    Params := '--repair-permissions --elevated --data-dir "' +
+              ExpandConstant('{localappdata}\WeiweiSub') + '"';
+    if not ShellExec('runas', ExpandConstant('{app}\WeiweiSub.exe'), Params,
+                     ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated,
+                     ResultCode) then
+    begin
+      Log('Storage permission repair skipped or UAC cancelled; app will retry on first launch.');
+    end
+    else
+    begin
+      Log('Storage permission repair exit code: ' + IntToStr(ResultCode));
+    end;
   end;
 end;

@@ -8,7 +8,7 @@
 >
 > **v1.0.2（2026-12-19）修复导出文件名被追加 `.txt`**：1.0.1 为绕过 Android 11 `Download` 限制，把 SRT/VTT/ASS/LRC 的 MediaStore MIME 统一成 `text/plain`，MediaProvider 的 `FileUtils.splitFileName()` 会按 MIME 强制补 `.txt`，实际导出成 `名字.srt.txt`（用户真机反馈）。1.0.2 改为：TXT 仍 `text/plain`，其余字幕用 `application/octet-stream`（无扩展名映射，保留原文件名），并回读 MediaStore 实际 `DISPLAY_NAME` 作为结果路径/文件名。详见 §11.4。
 >
-> **v1.0.4（2026-12-20/21）10-bit 原片兼容预览、烧录加速、字幕 WYSIWYG、图标安全区与打开目录**：OPPO K3 上 Pocket 4P 10-bit HEVC 原片 WebView ideoWidth=0 黑屏 → 新增按需 H.264 720p 预览代理（原片仍用于 ASR/烧录，生成进度可见、可缓存）；烧录优先硬件 H.264 编码、OpenH264 8 线程、AAC 直拷、超时回退、真实耗时显示；字幕预览与成片统一 1080p 基准 + libass 字号补偿 1.45 + 底框/外描边/文字不透明度/26 色块；图标改为 66dp 安全区内纯波形 glyph（不再被遮罩截断）；打开目录修复路径映射、scoped storage、补 SAF 选择器兜底。详见 §11.6。
+> **v1.0.4（2026-12-20/21）10-bit 原片兼容预览、烧录加速、字幕 WYSIWYG、图标安全区与打开目录**：OPPO K3 上 Pocket 4P 10-bit HEVC 原片 WebView videoWidth=0 黑屏 → 新增按需 H.264 720p 预览代理（原片仍用于 ASR/烧录，生成进度可见、可缓存）；烧录优先硬件 H.264 编码、OpenH264 8 线程、AAC 直拷、超时回退、真实耗时显示；字幕预览与成片统一 1080p 基准 + libass 字号补偿 1.45 + 底框/外描边/文字不透明度/26 色块；图标改为 66dp 安全区内纯波形 glyph（不再被遮罩截断）；打开目录修复路径映射、scoped storage、补 SAF 选择器兜底。详见 §11.6。
 >
 > **v1.0.3（2026-12-19）模型中心溢出/删除模型/图标**：用户真机模型中心卡片被长来源 URL 撑宽，右侧「当前默认/设为默认」被裁切，垃圾桶删除图标被挤出屏幕；已修移动端网格/卡片 min-width、URL 省略号，删除改为带文字的「删除模型」按钮并完整实测删除流程；Android 图标改用 Windows 同款 `app-256.png` 生成的 mipmap + 自适应图标。详见 §11.5。
 
@@ -409,7 +409,7 @@ ws_emu_lrc.lrc.txt       ws_emu_txt.txt（TXT 正常）
 | 横向溢出 | #view scrollWidth=383=clientWidth；document 393=视口 393；无 scrollWidth>clientWidth 元素（修复前卡片撑出屏幕） |
 | 删除按钮 | 删除模型 rect x=103..185，完整在视口内；截图 android-v103-models-fixed.png |
 | 确认弹窗 | 标题/说明/「取消 / 删除模型」在 393px 内完整显示；截图 _wip-models-mobile-confirm.png（demo 同款） |
-| 执行删除（删除默认 SenseVoice） | 日志 POST /api/models/remove -> 200；API 三个模型均 state=missing；iles/models/ 仅剩 silero_vad.onnx；toast「已删除 SenseVoice Small，释放 228 MB」；卡片回到「下载模型」；截图 android-v103-models-deleted.png |
+| 执行删除（删除默认 SenseVoice） | 日志 POST /api/models/remove -> 200；API 三个模型均 state=missing；files/models/ 仅剩 silero_vad.onnx；toast「已删除 SenseVoice Small，释放 228 MB」；卡片回到「下载模型」；截图 android-v103-models-deleted.png |
 | 图标 | APK 内 10 张 launcher PNG + adaptive XML；系统 App info 显示与 Windows 相同波形图标；截图 android-v103-icon-appinfo.png |
 
 **发布包（1.0.3）**：786,769,244 B（750.3 MiB），SHA-256 7f698cd13f00acab98182eddb6529d88c4d7482a9b51578844bc7197d7024d8c；versionCode 4；44/44 JVM 单测、APK 校验 PASS；web app.js 350,070 B / app.css 198,306 B 已入包。
@@ -422,11 +422,11 @@ ws_emu_lrc.lrc.txt       ws_emu_txt.txt（TXT 正常）
 
 1. **10-bit 原片黑屏/无法解码**
    - 复现（原片 DJI_20261220211525_0909_D(1).MP4：HEVC Main10 yuv420p10le 1080p 10.1Mbps，16.78s）：模拟器 WebView 
-eadyState=4、duration=16.78，但 **ideoWidth=0/ideoHeight=0**，无 error；旧 stage 依赖 aspect-ratio，在 Chrome 83 上高度塌成 0。
+readyState=4、duration=16.78，但 **videoWidth=0/videoHeight=0**，无 error；旧 stage 依赖 aspect-ratio，在 Chrome 83 上高度塌成 0。
    - 修复：Ffmpeg.probe 增加 pix_fmt/profile/color_transfer/
-eedsPreviewProxy；新增 Previewer + POST /api/media/preview，对 10-bit/HDR/HEVC/4:2:2 生成 1280 长边 H.264 8-bit（yuv420p）代理，AAC 直拷、去掉 DJI 数据轨；缓存 mediaDir/<name>.preview.mp4（mtime 失效重建）；后台 job + 进度；原片始终用于波形/ASR/烧录。前端 mediaPlayPath()=previewPath||path，打开工作台/样式页自动触发，stage 显示“正在生成兼容预览… N%”，完成后自动替换并 toast；旧项目通过 ideoWidth=0/error 兜底触发。
+eedsPreviewProxy；新增 Previewer + POST /api/media/preview，对 10-bit/HDR/HEVC/4:2:2 生成 1280 长边 H.264 8-bit（yuv420p）代理，AAC 直拷、去掉 DJI 数据轨；缓存 mediaDir/<name>.preview.mp4（mtime 失效重建）；后台 job + 进度；原片始终用于波形/ASR/烧录。前端 mediaPlayPath()=previewPath||path，打开工作台/样式页自动触发，stage 显示“正在生成兼容预览… N%”，完成后自动替换并 toast；旧项目通过 videoWidth=0/error 兜底触发。
    - stage 改为 height:0 + padding-top 百分比并按视频宽高比（兼容 Chrome 83 / ColorOS 老 WebView；竖屏自适应）。
-   - 实测：原片 w=0 → 代理 4,863,242 B，H.264 Constrained Baseline yuv420p 1280×720 29.97fps 1993kbps + AAC 317kbps（ffmpeg 抽帧正常）；工作台 ideoWidth=1280/720、stage 353×199，进度 0%→14%→完成；缓存后秒开。模拟器 WebView 连 H.264 直接播放的画面也无法被 screencap 捕获，故视频画面需真机确认；代理已用 ffmpeg/ffprobe 验证。
+   - 实测：原片 vw=0 → 代理 4,863,242 B，H.264 Constrained Baseline yuv420p 1280×720 29.97fps 1993kbps + AAC 317kbps（ffmpeg 抽帧正常）；工作台 videoWidth=1280/720、stage 353×199，进度 0%→14%→完成；缓存后秒开。模拟器 WebView 连 H.264 直接播放的画面也无法被 screencap 捕获，故视频画面需真机确认；代理已用 ffmpeg/ffprobe 验证。
    - 截图：docs/screenshots/android-v104-proxy-progress.png、android-v104-preview-original.png。
 
 2. **烧录太慢（Mate80 2min 原片约 2min）**
@@ -439,9 +439,9 @@ eedsPreviewProxy；新增 Previewer + POST /api/media/preview，对 10-bit/HDR/H
    - 根因：手机预览 
 ef=760 vs 烧录 1080（预览大 42%）；libass 字号仅约 CSS 的 0.69×（导出再小 31%）；底框模式颜色放错位置（BorderStyle=3 应把底框色放 OutlineColour，旧代码放 BackColour 且 Outline=0 → 无底框/看似透明）；预览 -webkit-text-stroke 居中描边且旧 WebView 不支持 paint-order → 字内黑边；无独立文字不透明度；色块少。
    - 修复：预览统一 
-ef=1080（ontPx=fontSize×stageH/1080，marginV/outline/shadow 同步）；ASS 字号 × LIBASS_FONT_SCALE=1.45；底框 borderStyle=3、OutlineColour=bgColor+alpha(1-bgOpacity)、Outline=0.14×设计字号、Shadow=0；预览改用 20 向 	ext-shadow 环模拟向外描边 + ASS 同向阴影；新增 	extOpacity（默认 1.0=100%，滑块 50–100%，ASS PrimaryColour alpha、预览 rgba、独立于 bgOpacity）；色块扩至 26（文字 16、描边 10、底框 10）+ 5 预设；字号/不透明度/颜色等实时更新预览与摘要并自动保存。
+ef=1080（fontPx=fontSize×stageH/1080，marginV/outline/shadow 同步）；ASS 字号 × LIBASS_FONT_SCALE=1.45；底框 borderStyle=3、OutlineColour=bgColor+alpha(1-bgOpacity)、Outline=0.14×设计字号、Shadow=0；预览改用 20 向 text-shadow 环模拟向外描边 + ASS 同向阴影；新增 textOpacity（默认 1.0=100%，滑块 50–100%，ASS PrimaryColour alpha、预览 rgba、独立于 bgOpacity）；色块扩至 26（文字 16、描边 10、底框 10）+ 5 预设；字号/不透明度/颜色等实时更新预览与摘要并自动保存。
    - WYSIWYG 实测（stage 353.27×198.72 vs 成片 1920×1080）：
-     - 字号 46：预览 font 8.48px、文字宽 125.11/353.27=**0.3544**；成片 46_new 680/1920=**0.3542**；
+     - 字号 46：预览 font 8.48px、文字宽 125.11/353.27=**0.3544**；成片 f46_new 680/1920=**0.3542**；
      - 黑底 42：预览文字宽 114.13/353.27=**0.3231**；成片 box42_new 621/1920=**0.3234**；
      - 描边 4：预览环半径 0.74px（×1080/199≈4.0px）↔ 成片 Outline=4px；
      - 字号 46→72：预览 8.48→13.27px，摘要/数值即时更新；切 #FFE45C + 70%：预览 
