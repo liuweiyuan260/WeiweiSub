@@ -144,7 +144,7 @@ readyState=4 但 videoWidth=0；新增按需 H.264 720p 预览代理（/api/medi
 
 ### Windows
 
-1. 关闭正在运行的旧版，运行 `WeiweiSub-Setup-1.1.1.exe`；安装目录页可选 `D:\Programs\WeiweiSub`（默认 `%LOCALAPPDATA%\Programs\WeiweiSub`），按用户安装、无需管理员权限。
+1. 关闭正在运行的旧版，运行 `WeiweiSub-Setup-1.1.1.exe`；安装目录页可选 `D:\Programs\WeiweiSub`（默认 `%LOCALAPPDATA%\Programs\WeiweiSub`）。安装末尾会请求**一次 UAC** 用于修复已有存储目录权限（如 `D:\WeiweiSub`）；允许后即可，之后**无需管理员运行**（若取消，首次启动会再请求一次，或运行安装目录里的 `Fix-Permissions.cmd`）。
 2. 安装末尾会弹出一次 UAC（用于修复已有存储目录权限，如 `D:\WeiweiSub`）；请允许。之后启动 WeiweiSub（独立桌面窗口），**无需管理员运行**。若取消了 UAC，首次启动会再请求一次，或双击安装目录里的 `Fix-Permissions.cmd`。
 3. C 盘空间不足时：**设置 → 存储与路径** → 「迁移到推荐位置」或逐项「更改位置」；新目录会自动授予当前用户修改/删除权限。
 4. 进入 **模型中心** 下载至少一个识别模型（推荐 SenseVoice，约 226 MB）；Qwen 已内置。
