@@ -157,7 +157,10 @@ bool App::init(const std::vector<std::string> &args, std::string *err) {
     else if (a == "--multi") multi = true;
     else if (a == "--verbose") verbose = true;
     else if (a == "--repair-permissions") repairPermissionsOnly = true;
+    else if (a == "--check-permissions") checkPermissionsOnly = true;
     else if (a == "--elevated") { /* accepted marker for the UAC helper */ }
+    else if (a == "--target-user") targetUser = next();
+    else if (startsWith(a, "--target-user=")) targetUser = a.substr(14);
     else if (a == "--port") portOverride = std::atoi(next().c_str());
     else if (startsWith(a, "--port=")) portOverride = std::atoi(a.substr(7).c_str());
     else if (a == "--web-dir") webOverride = next();

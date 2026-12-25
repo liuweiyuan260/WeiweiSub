@@ -1,5 +1,13 @@
 # 更新日志
 
+## v1.1.3 — 2026-12-25（Windows 1.1.2 + Android 1.0.4）
+
+- Windows 1.1.2：修复预览 `/api/media/preview` 404（H.264 直放；10-bit/HEVC 生成 720p H.264 代理，缓存；实测 16.78s 原片 7.7s）。
+- Windows 1.1.2：修复 UAC 后仍无法删除/保存——根因是 UAC helper 提权自测通过即跳过授权；改为强制授权 target+Users、ACE 级校验、`--target-user`、管理员运行也自动修复、`--check-permissions`。
+- 本机验收：安装 1.1.2 + UAC → force-grant/FIXED（8/3/8/3）、ACL Users/tangliming M、`WEIWEI_CHECK OK`、用户确认删除/导出正常；预览错误消失。
+- Windows 1.1.2：647,503,461 B，SHA-256 `1a6cd3c19c483d9c3a537128098030e004c7d989ce3284fba0081b16f0fbf6f1`。
+- Android 1.0.4 不变（与 v1.1.2 相同）。
+
 ## v1.1.2 — 2026-12-21（Windows 1.1.1 + Android 1.0.4）
 
 - 10-bit/HDR/HEVC 原片按需生成 H.264 720p 预览代理（缓存/进度/原片不变）；修复 OPPO K3 等旧 WebView 黑屏与 stage 塌陷。

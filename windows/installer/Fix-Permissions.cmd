@@ -8,7 +8,7 @@ if not exist "%APP%" (
 )
 echo WeiweiSub - repairing storage folder permissions (one-time, UAC prompt)...
 echo Configured folders: models / recordings / exports / videos (from settings.json).
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath '%APP%' -ArgumentList '--repair-permissions','--elevated' -Verb RunAs -Wait"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath '%APP%' -ArgumentList '--repair-permissions','--elevated','--target-user','%USERNAME%' -Verb RunAs -Wait"
 if errorlevel 1 (
   echo Repair was cancelled or failed. You can also right-click WeiweiSub.exe and choose
   echo "Run as administrator" once, then use Model Center delete / export again.

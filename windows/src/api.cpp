@@ -1,7 +1,11 @@
 // WeiweiSub local HTTP API router (docs/API.md v1).
 #include "app.hpp"
 
+#include "proc.hpp"
+
 #include <algorithm>
+#include <cstdint>
+#include <cstdio>
 
 namespace ww {
 
@@ -35,6 +39,85 @@ static std::string windowActionFromString(const std::string &a) {
   if (a == "close") return "close";
   if (a == "drag") return "drag";
   return "";
+}
+
+// --------------------------------------------------- preview proxy (v1.1.2)
+// 10-bit / HEVC / HDR sources often load metadata in WebView2 but never draw a
+// frame (videoWidth=0). Generate a 720p H.264 8-bit proxy, cached under
+// <data>/cache/previews; the original stays untouched for ASR/burn.
+static std::string previewCacheKey(const std::string &path) {
+  uint64_t h = 1469598103934665603ULL;
+  auto mix = [&h](const std::string &s) {
+    for (unsigned char c : s) {
+      h ^= c;
+      h *= 1099511628211ULL;
+    }
+  };
+  mix(lowerPath(fullPathOf(path)));
+  mix("|");
+  mix(std::to_string(fileSize(path)));
+  mix("|");
+  WIN32_FILE_ATTRIBUTE_DATA d{};
+  if (GetFileAttributesExW(w(path).c_str(), GetFileExInfoStandard, &d)) {
+    mix(std::to_string(d.ftLastWriteTime.dwHighDateTime));
+    mix(":");
+    mix(std::to_string(d.ftLastWriteTime.dwLowDateTime));
+  }
+  char buf[32];
+  std::snprintf(buf, sizeof(buf), "%016llx",
+                static_cast<unsigned long long>(h));
+  return std::string("pv_") + buf + ".mp4";
+}
+
+static void runPreviewProxyJob(App &app, std::shared_ptr<Job> job,
+                               const std::string &src,
+                               const std::string &out) {
+  std::string part = out + ".part.mp4";
+  removeFile(part);
+  if (job->cancelled()) {
+    job->markCancelled();
+    return;
+  }
+  job->setStage("preview", 0.05, "正在生成兼容预览…");
+  ProcOptions po;
+  po.exe = app.ffmpegPath;
+  po.args = {"-hide_banner", "-y", "-i", src,
+             "-map", "0:v:0", "-map", "0:a:0?",
+             "-vf",
+             "scale=1280:720:force_original_aspect_ratio=decrease:"
+             "force_divisible_by=2,format=yuv420p",
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+             "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
+             "-map_metadata", "-1", "-sn", "-dn", part};
+  po.timeoutMs = 900000;
+  ProcResult pr = runProcess(po);
+  if (job->cancelled()) {
+    removeFile(part);
+    job->markCancelled();
+    return;
+  }
+  if (!pr.started || pr.exitCode != 0 || !fileExists(part) ||
+      fileSize(part) < 1024) {
+    std::string tail = pr.err;
+    if (tail.size() > 400) tail = tail.substr(tail.size() - 400);
+    removeFile(part);
+    job->fail("兼容预览生成失败" + (pr.error.empty() ? "" : ("：" + pr.error)) +
+              (tail.empty() ? "" : ("：" + tail)));
+    return;
+  }
+  ensureDir(pathDir(out));
+  removeFile(out);
+  if (!MoveFileExW(w(part).c_str(), w(out).c_str(), MOVEFILE_REPLACE_EXISTING)) {
+    removeFile(part);
+    job->fail("无法保存兼容预览文件");
+    return;
+  }
+  job->setProgress(0.98, "兼容预览已生成");
+  Json r = Json::object();
+  r["previewPath"] = out;
+  r["needed"] = true;
+  r["cached"] = false;
+  job->complete(r);
 }
 
 HttpResponse App::handleApi(const HttpRequest &req) {
@@ -220,6 +303,55 @@ HttpResponse App::handleApi(const HttpRequest &req) {
     Json j = Json::object();
     j["ok"] = true;
     j["media"] = media;
+    return jsonOk(j);
+  }
+  if (p == "/api/media/preview") {
+    std::string path = body["path"].asString();
+    if (path.empty()) return jsonError(400, "缺少 path 参数", "bad_request");
+    if (!fileExists(path)) return jsonError(404, "文件不存在: " + path, "not_found");
+    if (app.ffmpegPath.empty() || !app.ffmpegOk)
+      return jsonError(503, "FFmpeg 不可用，无法生成兼容预览", "ffmpeg_unavailable");
+    std::string err;
+    Json media = probeMedia(path, app.ffmpegPath, &err);
+    if (media.isNull())
+      return jsonError(400, err.empty() ? "无法解析媒体文件" : err, "bad_media");
+    if (!media["hasVideo"].asBool()) {
+      Json j = Json::object();
+      j["ok"] = true;
+      j["previewPath"] = path;
+      j["needed"] = false;
+      j["cached"] = true;
+      return jsonOk(j);
+    }
+    if (!media["needsPreviewProxy"].asBool(false)) {
+      Json j = Json::object();
+      j["ok"] = true;
+      j["previewPath"] = path;
+      j["needed"] = false;
+      j["cached"] = true;
+      return jsonOk(j);
+    }
+    std::string pdir = pathJoin(app.cacheDir, "previews");
+    if (!ensureDir(pdir))
+      return jsonError(500, "无法创建预览缓存目录", "cache_failed");
+    std::string out = pathJoin(pdir, previewCacheKey(path));
+    if (fileExists(out) && fileSize(out) > 1024) {
+      Json j = Json::object();
+      j["ok"] = true;
+      j["previewPath"] = out;
+      j["needed"] = true;
+      j["cached"] = true;
+      return jsonOk(j);
+    }
+    auto job = app.startJob(
+        "preview", "pv", [&app, path, out](std::shared_ptr<Job> j) {
+          runPreviewProxyJob(app, j, path, out);
+        });
+    Json j = Json::object();
+    j["ok"] = true;
+    j["jobId"] = job->id;
+    j["needed"] = true;
+    j["cached"] = false;
     return jsonOk(j);
   }
   if (p == "/api/media/waveform") {

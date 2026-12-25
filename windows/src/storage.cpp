@@ -3,6 +3,8 @@
 #include "app.hpp"
 #include "proc.hpp"
 
+#include <aclapi.h>
+#include <accctrl.h>
 #include <objbase.h>
 #include <shlobj.h>
 #include <shobjidl.h>
@@ -46,27 +48,174 @@ static bool canWriteDeleteDir(const std::string &dir) {
   return !fileExists(test);
 }
 
-static bool grantUserModify(const std::string &dir) {
-  std::string user = getEnv("USERNAME");
-  if (user.empty()) return false;
-  std::string domain = getEnv("USERDOMAIN");
+static bool icaclsGrant(const std::string &dir, const std::string &spec,
+                        const std::string &label) {
   std::string sys = getEnv("SystemRoot");
   if (sys.empty()) sys = "C:\\Windows";
   std::string icacls = pathJoin(sys, "System32\\icacls.exe");
   if (!fileExists(icacls)) icacls = "icacls.exe";
-  std::vector<std::string> users = {user};
-  if (!domain.empty()) users.push_back(domain + "\\" + user);
-  for (const auto &u : users) {
-    ProcOptions po;
-    po.exe = icacls;
-    po.args = {dir, "/grant", u + ":(OI)(CI)M", "/T", "/C", "/Q"};
-    po.timeoutMs = 180000;
-    ProcResult pr = runProcess(po);
-    logf("acl grant: dir=%s user=%s exit=%d out=%s", dir.c_str(), u.c_str(),
-         pr.exitCode, pr.out.substr(0, 240).c_str());
-    if (pr.started && pr.exitCode == 0) return true;
+  ProcOptions po;
+  po.exe = icacls;
+  po.args = {dir, "/grant", spec, "/T", "/C", "/Q"};
+  po.timeoutMs = 180000;
+  ProcResult pr = runProcess(po);
+  logf("acl grant[%s]: dir=%s spec=%s exit=%d out=%s", label.c_str(), dir.c_str(),
+       spec.c_str(), pr.exitCode, pr.out.substr(0, 240).c_str());
+  return pr.started && pr.exitCode == 0;
+}
+
+// Grant Modify (includes DELETE) to the target account and to BUILTIN\Users
+// (via its well-known SID; matches the installer's users-modify default dirs).
+// Users is the safety net: if UAC elevated under a different admin account, the
+// normal local user can still write/delete after this runs.
+static bool grantUserModify(const std::string &dir, const std::string &target) {
+  std::string user = target.empty() ? getEnv("USERNAME") : target;
+  std::string domain = getEnv("USERDOMAIN");
+  bool ok = false;
+  if (!user.empty()) {
+    std::vector<std::string> specs;
+    specs.push_back(user + ":(OI)(CI)M");
+    if (!domain.empty() && user.find('\\') == std::string::npos)
+      specs.push_back(domain + "\\" + user + ":(OI)(CI)M");
+    for (const auto &s : specs) {
+      if (icaclsGrant(dir, s, "user")) {
+        ok = true;
+        break;
+      }
+    }
+  }
+  bool okUsers = icaclsGrant(dir, "*S-1-5-32-545:(OI)(CI)M", "users");
+  return ok || okUsers;
+}
+
+// Verify the ACL from the perspective of the TARGET account, not the current
+// process. The elevated helper runs with Administrators Full, so its own
+// create/delete self-test always passes even while the normal user still has
+// only Users:(RX,W) (no DELETE) — that was the v1.1.1 UAC no-op bug.
+static bool lookupUserSid(const std::string &target, std::vector<BYTE> *sidOut) {
+  if (target.empty()) return false;
+  std::string user = target;
+  std::vector<std::string> names = {user};
+  std::string domain = getEnv("USERDOMAIN");
+  if (!domain.empty() && user.find('\\') == std::string::npos)
+    names.push_back(domain + "\\" + user);
+  for (const auto &n : names) {
+    DWORD sidSize = 0, domSize = 0;
+    SID_NAME_USE use{};
+    LookupAccountNameW(nullptr, w(n).c_str(), nullptr, &sidSize, nullptr,
+                       &domSize, &use);
+    if (sidSize == 0) continue;
+    std::vector<BYTE> sid(sidSize);
+    std::vector<wchar_t> dom(domSize + 1);
+    if (LookupAccountNameW(nullptr, w(n).c_str(), reinterpret_cast<PSID>(sid.data()),
+                           &sidSize, dom.data(), &domSize, &use)) {
+      *sidOut = sid;
+      return true;
+    }
   }
   return false;
+}
+
+static bool sidIsOneOf(PSID sid, WELL_KNOWN_SID_TYPE type) {
+  BYTE buf[SECURITY_MAX_SID_SIZE];
+  DWORD sz = sizeof(buf);
+  if (!CreateWellKnownSid(type, nullptr, buf, &sz)) return false;
+  return EqualSid(sid, reinterpret_cast<PSID>(buf)) != FALSE;
+}
+
+// Mirrors the normal (non-elevated) token of an interactive user: the target
+// account, BUILTIN\Users, Authenticated Users and Everyone. Administrators and
+// SYSTEM are deliberately ignored: in an elevated helper they grant Full, and
+// even in a normal UAC-filtered token the Administrators SID is deny-only —
+// counting it would produce exactly the false "OK" that made v1.1.1's UAC
+// repair a no-op. GetEffectiveRightsFromAclW is also unsuitable (it resolves
+// the user's Administrators membership).
+static bool sidRelevantForNormalUser(PSID sid, PSID targetSid) {
+  if (!sid || !IsValidSid(sid)) return false;
+  if (targetSid && EqualSid(sid, targetSid)) return true;
+  return sidIsOneOf(sid, WinBuiltinUsersSid) ||
+         sidIsOneOf(sid, WinAuthenticatedUserSid) ||
+         sidIsOneOf(sid, WinWorldSid);
+}
+
+static bool aclAllowsDelete(const std::string &path, PSID targetSid,
+                            bool isDir) {
+  PACL dacl = nullptr;
+  PSECURITY_DESCRIPTOR sd = nullptr;
+  DWORD rc = GetNamedSecurityInfoW(w(path).c_str(), SE_FILE_OBJECT,
+                                   DACL_SECURITY_INFORMATION, nullptr, nullptr,
+                                   &dacl, nullptr, &sd);
+  if (rc != ERROR_SUCCESS) return false;
+  ACCESS_MASK allow = 0, deny = 0;
+  if (dacl) {
+    ACL_SIZE_INFORMATION ai{};
+    if (GetAclInformation(dacl, &ai, sizeof(ai), AclSizeInformation)) {
+      for (DWORD i = 0; i < ai.AceCount; i++) {
+        LPVOID pAce = nullptr;
+        if (!GetAce(dacl, i, &pAce) || !pAce) continue;
+        auto *hdr = static_cast<ACE_HEADER *>(pAce);
+        if (hdr->AceType != ACCESS_ALLOWED_ACE_TYPE &&
+            hdr->AceType != ACCESS_DENIED_ACE_TYPE)
+          continue;
+        auto *a = reinterpret_cast<ACCESS_ALLOWED_ACE *>(pAce);
+        PSID sid = reinterpret_cast<PSID>(&a->SidStart);
+        if (!sidRelevantForNormalUser(sid, targetSid)) continue;
+        if (hdr->AceType == ACCESS_ALLOWED_ACE_TYPE)
+          allow |= a->Mask;
+        else
+          deny |= a->Mask;
+      }
+    }
+  }
+  if (sd) LocalFree(sd);
+  // Windows "Modify" (M) includes DELETE (0x10000) but not FILE_DELETE_CHILD
+  // (0x40). With (OI)(CI)M every child inherits DELETE, which is sufficient to
+  // delete files/subfolders. Requiring FILE_DELETE_CHILD would reject a correct
+  // M grant, so only DELETE is required on the folder and on every file.
+  (void)isDir;
+  ACCESS_MASK need = DELETE;
+  return ((allow & need) == need) && ((deny & need) == 0);
+}
+
+// Recursively check that target can delete files/subfolders. Modify (M) grants
+// DELETE + FILE_DELETE_CHILD on folders and DELETE on files; Users:(RX,W) grants
+// neither, so this catches the exact D:\WeiweiSub state.
+static bool verifyUserCanModify(const std::string &dir,
+                                const std::string &target, std::string *why,
+                                int *checked) {
+  std::vector<BYTE> sid;
+  if (!lookupUserSid(target, &sid)) {
+    if (why) *why = "无法解析目标用户 " + target;
+    return false;
+  }
+  PSID targetSid = reinterpret_cast<PSID>(sid.data());
+  if (!aclAllowsDelete(dir, targetSid, true)) {
+    if (why) *why = "目录 ACE 对普通用户缺少删除/删除子项权限";
+    return false;
+  }
+  if (checked) (*checked)++;
+  int limit = 20000;
+  auto entries = listDir(dir);
+  for (const auto &name : entries) {
+    if (limit-- <= 0) break;
+    std::string p = pathJoin(dir, name);
+    if (dirExists(p)) {
+      std::string childWhy;
+      int childChecked = 0;
+      if (!verifyUserCanModify(p, target, &childWhy, &childChecked)) {
+        if (why) *why = p + ": " + childWhy;
+        return false;
+      }
+      if (checked) *checked += childChecked;
+    } else if (fileExists(p)) {
+      if (!aclAllowsDelete(p, targetSid, false)) {
+        if (why) *why = "文件 ACE 对普通用户缺少删除权限: " + p;
+        return false;
+      }
+      if (checked) (*checked)++;
+    }
+  }
+  return true;
 }
 
 static std::vector<std::string> storageDirsOf(const App &app) {
@@ -92,9 +241,10 @@ bool storageNeedsRepair(const App &app) {
   return false;
 }
 
-bool repairStoragePermissions(App &app, std::string *detail) {
+bool repairStoragePermissions(App &app, std::string *detail, bool forceGrant) {
   bool all = true;
   std::string fails;
+  std::string target = app.targetUser.empty() ? getEnv("USERNAME") : app.targetUser;
   for (const auto &d : storageDirsOf(app)) {
     if (d.empty()) continue;
     if (!ensureDir(d)) {
@@ -103,23 +253,72 @@ bool repairStoragePermissions(App &app, std::string *detail) {
       logf("acl repair: cannot create %s", d.c_str());
       continue;
     }
+    if (forceGrant) {
+      // Elevated helper: our own token can always write/delete (Administrators
+      // Full), so a self-test would wrongly say "OK" and leave the normal user
+      // with write-only access. Always grant explicitly.
+      logf("acl repair: force-grant target=%s dir=%s", target.c_str(), d.c_str());
+      bool granted = grantUserModify(d, target);
+      std::string why;
+      int checked = 0;
+      bool verified = verifyUserCanModify(d, target, &why, &checked);
+      if (!granted || !verified) {
+        all = false;
+        fails += d + " (" + (why.empty() ? "授权失败" : why) + "); ";
+        logf("acl repair: FORCE-GRANT FAILED %s granted=%d verified=%d checked=%d why=%s",
+             d.c_str(), granted ? 1 : 0, verified ? 1 : 0, checked, why.c_str());
+      } else {
+        logf("acl repair: FIXED (force-grant) %s checked=%d", d.c_str(), checked);
+      }
+      continue;
+    }
     if (canWriteDeleteDir(d)) {
       logf("acl repair: OK %s", d.c_str());
       continue;
     }
-    logf("acl repair: not writable/deletable, granting current user Modify: %s",
-         d.c_str());
-    bool granted = grantUserModify(d);
-    bool ok = granted && canWriteDeleteDir(d);
+    logf("acl repair: not writable/deletable, granting Modify to %s: %s",
+         target.c_str(), d.c_str());
+    bool granted = grantUserModify(d, target);
+    std::string why;
+    int checked = 0;
+    bool verified = verifyUserCanModify(d, target, &why, &checked);
+    bool ok = granted && verified && canWriteDeleteDir(d);
     if (!ok) {
       all = false;
-      fails += d + " (权限不足); ";
-      logf("acl repair: FAILED %s (granted=%d)", d.c_str(), granted ? 1 : 0);
+      fails += d + " (" + (why.empty() ? "权限不足" : why) + "); ";
+      logf("acl repair: FAILED %s (granted=%d verified=%d why=%s)", d.c_str(),
+           granted ? 1 : 0, verified ? 1 : 0, why.c_str());
     } else {
-      logf("acl repair: FIXED %s", d.c_str());
+      logf("acl repair: FIXED %s checked=%d", d.c_str(), checked);
     }
   }
   if (detail) *detail = fails;
+  return all;
+}
+
+bool verifyStoragePermissions(App &app, std::string *report) {
+  bool all = true;
+  std::string out;
+  std::string target = app.targetUser.empty() ? getEnv("USERNAME") : app.targetUser;
+  out += "target=" + target + "; ";
+  for (const auto &d : storageDirsOf(app)) {
+    if (d.empty()) continue;
+    if (!dirExists(d)) {
+      all = false;
+      out += d + "=MISSING; ";
+      continue;
+    }
+    std::string why;
+    int checked = 0;
+    bool ok = verifyUserCanModify(d, target, &why, &checked);
+    if (!ok) {
+      all = false;
+      out += d + "=FAIL(" + why + "); ";
+    } else {
+      out += d + "=OK(" + std::to_string(checked) + " entries); ";
+    }
+  }
+  if (report) *report = out;
   return all;
 }
 
@@ -450,9 +649,11 @@ void initStorage(App &app, const std::vector<std::string> &args) {
   // Best-effort ACL self-heal on startup. If this fails (folder owned by
   // Administrators), GUI mode asks for elevation once (main.cpp) or the
   // installer's post-install repair handles it.
-  std::string aclDetail;
-  if (!repairStoragePermissions(app, &aclDetail)) {
-    logf("storage: permission repair needed: %s", aclDetail.c_str());
+  if (!app.checkPermissionsOnly) {
+    std::string aclDetail;
+    if (!repairStoragePermissions(app, &aclDetail)) {
+      logf("storage: permission repair needed: %s", aclDetail.c_str());
+    }
   }
 }
 

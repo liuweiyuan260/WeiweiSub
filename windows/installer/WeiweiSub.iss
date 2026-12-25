@@ -4,7 +4,7 @@
 ; ASR models (SenseVoice/Paraformer/Whisper) are downloaded in-app from the model center.
 
 #define MyAppName "WeiweiSub"
-#define MyAppVersion "1.1.1"
+#define MyAppVersion "1.1.2"
 #define MyAppPublisher "WeiweiSub"
 #define MyAppURL "https://github.com/weiweisub"
 #define MyAppExeName "WeiweiSub.exe"
@@ -19,11 +19,11 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
-VersionInfoVersion=1.1.1.0
+VersionInfoVersion=1.1.2.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription=WeiweiSub 本地字幕工作台 安装程序
 VersionInfoProductName={#MyAppName}
-VersionInfoProductVersion=1.1.1.0
+VersionInfoProductVersion=1.1.2.0
 ; Per-user install, no administrator rights needed.
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\WeiweiSub
@@ -137,7 +137,8 @@ begin
   if CurStep = ssPostInstall then
   begin
     Params := '--repair-permissions --elevated --data-dir "' +
-              ExpandConstant('{localappdata}\WeiweiSub') + '"';
+              ExpandConstant('{localappdata}\WeiweiSub') +
+              '" --target-user "' + ExpandConstant('{username}') + '"';
     if not ShellExec('runas', ExpandConstant('{app}\WeiweiSub.exe'), Params,
                      ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated,
                      ResultCode) then

@@ -20,6 +20,19 @@ constexpr UINT WM_APP_WINDOW_ACTION = WM_APP + 1;
 constexpr UINT WM_APP_QUIT = WM_APP + 2;
 constexpr int kResizeBorder = 6;  // logical px, scaled by DPI
 
+// If the user starts WeiweiSub "as administrator" (a common workaround for the
+// old ACL problem), use that one elevated run to grant the normal user Modify
+// on the storage folders, so later normal runs work too.
+static bool processIsElevated() {
+  HANDLE tok = nullptr;
+  if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &tok)) return false;
+  TOKEN_ELEVATION te{};
+  DWORD sz = 0;
+  BOOL ok = GetTokenInformation(tok, TokenElevation, &te, sizeof(te), &sz);
+  CloseHandle(tok);
+  return ok && te.TokenIsElevated != 0;
+}
+
 App *g_app = nullptr;
 HWND g_hwnd = nullptr;
 webview_t g_webview = nullptr;
@@ -282,7 +295,7 @@ void onWinBinding(const char *id, const char *req, void * /*arg*/) {
 
 const char *kInitScript = R"JS((function () {
   var boot = {
-    platform: 'windows', app: 'WeiweiSub', version: '1.1.1',
+    platform: 'windows', app: 'WeiweiSub', version: '1.1.2',
     titlebar: true, frameless: true, windowControls: true, host: 'win32-webview2'
   };
   window.__WEIWEI_BOOT__ = boot;
@@ -290,7 +303,7 @@ const char *kInitScript = R"JS((function () {
   window.__weiwei = {
     isDesktop: true,
     platform: 'windows',
-    version: '1.1.1',
+    version: '1.1.2',
     win: function (action) {
       action = String(action || '');
       try {
@@ -349,7 +362,7 @@ void cancelAndWait(App &app, int waitMs) {
 
 void showUsage() {
   const char *u =
-      "WeiweiSub 1.1.1 - Windows 本地字幕工作台\n"
+      "WeiweiSub 1.1.2 - Windows 本地字幕工作台\n"
       "用法: WeiweiSub.exe [选项]\n"
       "  --port N           指定本机 HTTP 端口（默认随机）\n"
       "  --debug            启用 WebView2 开发者工具与详细日志\n"
@@ -361,6 +374,8 @@ void showUsage() {
       "  --data-dir PATH    指定数据目录（默认 %LOCALAPPDATA%\\WeiweiSub）\n"
       "  --resources-dir P  指定资源目录（默认 <exe目录>\\resources）\n"
   "  --repair-permissions  修复存储目录权限（授予当前用户修改/删除权限）后退出\n"
+  "  --check-permissions   只读检查存储目录对普通用户的删除权限（不修改 ACL）\n"
+  "  --target-user NAME    指定授权/检查的目标账号（默认当前用户）\n"
       "  --models-dir PATH  指定 ASR 模型目录（锁定，测试用；默认 <dataDir>\\models）\n"
       "  --media-dir PATH   指定录音目录（锁定，测试用）\n"
       "  --exports-dir PATH 指定导出目录（锁定，测试用）\n"
@@ -431,17 +446,37 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE /*hPrev*/, LPSTR /*cmdLine*/,
   }
   g_app = &app;
 
+  // Read-only diagnostics: report whether the configured dirs grant the normal
+  // user DELETE (does not modify any ACL).
+  if (app.checkPermissionsOnly) {
+    std::string report;
+    bool ok = verifyStoragePermissions(app, &report);
+    writeStdout(std::string("WEIWEI_CHECK ") + (ok ? "OK " : "FAILED ") + report + "\n");
+    return ok ? 0 : 1;
+  }
+
   // One-time ACL repair mode (invoked by the installer via UAC, by
   // Fix-Permissions.cmd, or by the GUI's own elevation prompt).
   if (app.repairPermissionsOnly) {
     std::string detail;
-    bool ok = repairStoragePermissions(app, &detail);
+    // Always force-grant here: this mode is started via UAC / Fix-Permissions;
+    // an elevated token passes a self-test even when the normal user cannot
+    // delete files, which is exactly the bug this mode must fix.
+    bool ok = repairStoragePermissions(app, &detail, true);
     if (ok) {
       writeStdout("WEIWEI_PERMISSIONS_OK\n");
       return 0;
     }
     writeStdout("WEIWEI_PERMISSIONS_FAILED " + detail + "\n");
     return 1;
+  }
+
+  // If this run itself is elevated (right-click "Run as administrator"), use
+  // it to grant Modify to the normal account + Users, so normal runs work too.
+  if (!app.repairPermissionsOnly && processIsElevated()) {
+    std::string detail;
+    bool ok = repairStoragePermissions(app, &detail, true);
+    logf("elevated auto-repair: %s %s", ok ? "OK" : "FAILED", detail.c_str());
   }
 
   // Existing folders created by an elevated process can lack DELETE for the
@@ -451,7 +486,8 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE /*hPrev*/, LPSTR /*cmdLine*/,
   if (!app.headless && !app.noWebview && storageNeedsRepair(app)) {
     logf("storage permissions insufficient; launching one-time elevated repair");
     std::string params = "--repair-permissions --elevated --data-dir \"" +
-                         app.dataDir + "\"";
+                         app.dataDir + "\" --target-user \"" +
+                         getEnv("USERNAME") + "\"";
     SHELLEXECUTEINFOW sei{};
     sei.cbSize = sizeof(sei);
     sei.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;

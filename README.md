@@ -5,17 +5,17 @@
 
 - 仓库：<https://github.com/liuweiyuan260/WeiweiSub>
 - 最新发布：<https://github.com/liuweiyuan260/WeiweiSub/releases/latest>
-- 当前版本：**Windows 1.1.1** / **Android 1.0.4**（同属 Release `v1.1.2`）
+- 当前版本：**Windows 1.1.2** / **Android 1.0.4**（同属 Release `v1.1.3`）
 
 ## 下载
 
 | 平台 | 安装包 | 大小 | SHA-256 |
 | --- | --- | --- | --- |
-| Windows 10/11 x64 | [WeiweiSub-Setup-1.1.1.exe](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.2/WeiweiSub-Setup-1.1.1.exe) | 647,492,044 B（617.5 MiB） | `2f009f22687e71d58634d36aa05c7de0a15aae7ca3d6c7983c0e4b1e72947dc1` |
-| Android 7.0+ arm64 | [WeiweiSub-1.0.4.apk](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.2/WeiweiSub-1.0.4.apk) | 750.2 MiB（786,615,600 B） | `b50000dd06a7bf2fa57bc518e1191052417febe54dde4c457b85890398ba87bc` |
-| 源码归档 | [WeiweiSub-v1.1.2-source.zip](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.2/WeiweiSub-v1.1.2-source.zip) | 81,922,630 B（78.1 MiB） | `116be5ef270860dc63a86387bce3f2b87f774ff7e1085771014ca50c4f73f183` |
+| Windows 10/11 x64 | [WeiweiSub-Setup-1.1.2.exe](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.3/WeiweiSub-Setup-1.1.2.exe) | 647,503,461 B（617.5 MiB） | `1a6cd3c19c483d9c3a537128098030e004c7d989ce3284fba0081b16f0fbf6f1` |
+| Android 7.0+ arm64 | [WeiweiSub-1.0.4.apk](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.3/WeiweiSub-1.0.4.apk) | 750.2 MiB（786,615,600 B） | `b50000dd06a7bf2fa57bc518e1191052417febe54dde4c457b85890398ba87bc` |
+| 源码归档 | [WeiweiSub-v1.1.3-source.zip](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.3/WeiweiSub-v1.1.3-source.zip) | 81,930,191 B（78.1 MiB） | `e9d83146a75f86d3af13e22e8fe64751ea8689ba71668e4f92ba1db8f493f1a3` |
 
-> 校验文件：[SHA256SUMS.txt](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.2/SHA256SUMS.txt)。Windows 安装包/Android APK 均为自签名；Windows SmartScreen 提示「未知发布者」时选「更多信息 → 仍要运行」，Android 首次安装需允许「未知来源应用」。
+> 校验文件：[SHA256SUMS.txt](https://github.com/liuweiyuan260/WeiweiSub/releases/download/v1.1.3/SHA256SUMS.txt)。Windows 安装包/Android APK 均为自签名；Windows SmartScreen 提示「未知发布者」时选「更多信息 → 仍要运行」，Android 首次安装需允许「未知来源应用」。
 
 ## 截图
 
@@ -49,11 +49,11 @@
 | --- | --- |
 | ![Android 识别](docs/screenshots/android-v101-transcribed2.png) | ![Android AI 校对](docs/screenshots/android-v101-ai-review.png) |
 
-| Windows 1.1.1 烧录默认 46px | Windows 1.1.1 黑底 42px |
+| Windows 烧录默认 46px（1.1.1 实拍，1.1.2 同 UI） | Windows 烧录黑底 42px |
 | --- | --- |
 | ![Windows 默认](docs/screenshots/windows-v111-burn-default.png) | ![Windows 黑底](docs/screenshots/windows-v111-burn-box.png) |
 
-| Windows 1.1.1 文字不透明度 70% |
+| Windows 文字不透明度 70% |
 | --- |
 | ![Windows 70%](docs/screenshots/windows-v111-burn-opacity70.png) |
 
@@ -72,7 +72,7 @@
 - **多格式导出**：SRT / VTT / ASS / TXT / LRC；TXT 可选时间戳/说话人；Android 导出到 `Download/WeiweiSub`，烧录到 `Movies/WeiweiSub`。
 - **深色自绘界面**：Windows 为 C++20 Win32 无边框窗口 + 内嵌 WebView2（独立桌面应用，不是浏览器）；Android 为 Kotlin WebView 壳 + 本机 HTTP 服务；两端共享同一套自绘 web UI（无 CDN/外链/第三方前端库）。
 - **Windows v1.1 存储路径可配置**：模型、录音、导出、烧录视频目录可改到 D 盘等；< 8 GiB 低空间提示与一键迁移；模型下载/导出/烧录/迁移前空间校验。详见 [docs/WINDOWS.md](docs/WINDOWS.md)。
-- **Windows 1.1.1**：安装向导中/英、安装目录可选；旧版 1.1.0 可直接覆盖升级；字幕样式与 Android 1.0.4 对齐；存储目录权限修复（安装时一次 UAC 授权 + 应用自愈，之后无需管理员运行）。
+- **Windows 1.1.2**：修复 Windows 预览 `/api/media/preview` 404（H.264 直放 + 10-bit/HEVC 自动 720p H.264 代理）；修复 UAC 后仍无法删除/保存（强制授权 target+Users + ACE 级校验，本机已验证）；字幕样式与 Android 1.0.4 对齐；安装时一次 UAC，之后无需管理员运行。
 - **Android 1.0.4**：10-bit/HDR/HEVC 原片按需兼容预览、烧录提速、字幕 WYSIWYG/底框/外描边/文字不透明度/26 色块、安全区图标、打开目录修复；含 1.0.1–1.0.3 的 FFmpeg/ASR/Qwen/导出/模型管理修复。
 
 ## 版本更新
@@ -88,7 +88,17 @@
 - 安装向导支持简体中文/英文，安装目录可选（`DisableDirPage=no`）；内置 Qwen 与安装目录固定，C 盘紧张时可安装到 D 盘或卸载后重装到 D 盘（用户数据保留）。
 - 细节与验证：[docs/WINDOWS.md](docs/WINDOWS.md)、[docs/QA_REPORT.md](docs/QA_REPORT.md)（存储专项 214/214、独立 E2E 45/45、旧回归 29/29）。
 
-### Windows 1.1.1（2026-12-21）
+### Windows 1.1.2（2026-12-25）
+
+用户反馈两个 Windows 1.1.1 问题，均已复现并修复：
+
+- **预览“接口不存在: /api/media/preview”**：共享前端进入工作台/样式页会无条件调用 `/api/media/preview`；Android 1.0.4 有这个接口，Windows 1.1.1 没有 → 实测 Windows 1.1.1 返回 HTTP 404，预览被错误遮罩压暗（视频可能仍在后面播放）。1.1.2 新增 Windows 接口：H.264 8-bit 直接返回原文件；10-bit/HEVC/HDR 生成 1280×720 H.264 代理（libx264 crf23/AAC 160k，`cache/previews` 缓存，原片不动）。实测 16.78s 10-bit 原片代理 **7.7s** 完成（2,806,636 B，H.264 1280×720 + AAC）；重复打开命中缓存；`/media` HEAD 200/Range 206。
+- **允许 UAC 后仍不能删除模型/保存**：本机 ACL 为 `Users:(OI)(CI)(RX,W)`（无 DELETE），残留 `.weiwei-write-test-*.tmp` 证明能写不能删；日志显示 UAC helper 4 次 `acl repair: OK`、**没有 acl grant**，ACL 未变。根因：helper 以自己的提权令牌做“创建+删除”自测（Administrators Full 永远通过）→ 跳过授权；另修 `icacls` 失败仍 exit 0 和 `GetEffectiveRightsFromAclW` 把 Administrators 组算进去的误判。现改为：`--repair-permissions` 强制对四个配置目录执行 `icacls /grant <target>:(OI)(CI)M /T` + `*S-1-5-32-545:(OI)(CI)M /T`（target 由安装器 `{username}`/Fix-Permissions/自动提权传入）；ACE 级校验（忽略 Administrators/SYSTEM，递归要求 DELETE）；管理员运行应用也自动补授权；`--check-permissions` 只读诊断。
+- **本机最终验收**：安装 1.1.2 + 允许 UAC → 日志 `force-grant` ×4 → `FIXED (force-grant)`（8/3/8/3 项）；ACL 出现 `Users:(OI)(CI)(M)` 与 `tangliming:(OI)(CI)(M)`；`--check-permissions` → `WEIWEI_CHECK OK`；用户确认普通运行删除模型/保存导出正常、预览错误消失。
+- 安装末尾一次 UAC 用于授权（只改 settings.json 当前四个存储目录及其内容，不改父目录根）；若取消，首次启动再请求或运行安装目录 `Fix-Permissions.cmd`；之后无需管理员。
+- 构建：`WeiweiSub-Setup-1.1.2.exe` 647,503,461 B / SHA `1a6cd3c1…`；详见 `deliverables/windows-1.1.2-test-log.txt`（仓库内 `docs/WINDOWS.md §13`）。
+
+### Windows 1.1.1（2026-12-21，历史）
 
 用户反馈：Windows 端保存/删除模型、导出文件失败，管理员运行才正常；另需把 Android 1.0.4 的字幕样式修复同步进 Windows 安装包。
 
@@ -109,7 +119,7 @@ readyState=4 但 videoWidth=0；新增按需 H.264 720p 预览代理（/api/medi
 - **图标**：改为 66dp 安全区内纯波形 glyph + 108dp 渐变背景（旧 full-bleed 被遮罩截断）；legacy 44dp 卡片。App info 截图确认完整。
 - **打开目录**：修任意路径误映射 Download、scoped storage 下 mkdirs、OEM 无目录 Activity；直接打开失败自动回退 SAF 选择器并定位输出目录；错误信息带保存路径。实测直接 mode=directory（0.4s）与回退 mode=picker。
 - 测试：50/50 JVM（新增 StyleAssTest 6）、APK 校验 PASS；release **786,615,600 B / SHA b50000dd…**，versionCode 5。详见 [docs/ANDROID.md §11.6](docs/ANDROID.md)、deliverables/android-1.0.4-test-log.txt。
-- 注：Windows 已在同一 v1.1.2 中重建为 **1.1.1**，含同样的字号补偿/文字不透明度/底框/26 色块与目录权限修复（见上）。
+- 注：Windows 已升级为 **1.1.2**（Release v1.1.3），含同样的字号补偿/文字不透明度/底框/26 色块，以及预览 404 与 UAC 权限修复（见上）。
 
 ### Android 1.0.3（2026-12-19）
 
@@ -144,7 +154,7 @@ readyState=4 但 videoWidth=0；新增按需 H.264 720p 预览代理（/api/medi
 
 ### Windows
 
-1. 关闭正在运行的旧版，运行 `WeiweiSub-Setup-1.1.1.exe`；安装目录页可选 `D:\Programs\WeiweiSub`（默认 `%LOCALAPPDATA%\Programs\WeiweiSub`）。安装末尾会请求**一次 UAC** 用于修复已有存储目录权限（如 `D:\WeiweiSub`）；允许后即可，之后**无需管理员运行**（若取消，首次启动会再请求一次，或运行安装目录里的 `Fix-Permissions.cmd`）。
+1. 关闭正在运行的旧版，运行 `WeiweiSub-Setup-1.1.2.exe`；安装目录页可选 `D:\Programs\WeiweiSub`（默认 `%LOCALAPPDATA%\Programs\WeiweiSub`）。安装末尾会请求**一次 UAC** 用于修复已有存储目录权限（如 `D:\WeiweiSub`）；允许后即可，之后**无需管理员运行**（若取消，首次启动会再请求一次，或运行安装目录里的 `Fix-Permissions.cmd`）。
 2. 安装末尾会弹出一次 UAC（用于修复已有存储目录权限，如 `D:\WeiweiSub`）；请允许。之后启动 WeiweiSub（独立桌面窗口），**无需管理员运行**。若取消了 UAC，首次启动会再请求一次，或双击安装目录里的 `Fix-Permissions.cmd`。
 3. C 盘空间不足时：**设置 → 存储与路径** → 「迁移到推荐位置」或逐项「更改位置」；新目录会自动授予当前用户修改/删除权限。
 4. 进入 **模型中心** 下载至少一个识别模型（推荐 SenseVoice，约 226 MB）；Qwen 已内置。
@@ -184,7 +194,7 @@ readyState=4 但 videoWidth=0；新增按需 H.264 720p 预览代理（/api/medi
 
 - v1 不做说话人分离、翻译、批量队列、DaVinci/Premiere 集成、云同步/自动更新。
 - Android 真机：1.0.1 的 FFmpeg/ASR/Qwen 已由用户在华为鸿蒙（卓易通）确认可用；1.0.2 导出、1.0.3 模型中心/删除、1.0.4 预览/烧录/字幕/图标/打开目录在 Android 11 x86_64 模拟器验证；真机上的 1.0.4 10-bit 代理耗时（OPPO K3）、2 分钟烧录耗时/编码模式（Mate80）、图标、打开目录、触摸选择文件、真实录音、分享/打开仍建议复测。
-- Windows 真机：1.1.1 的权限修复需在安装后允许一次 UAC 并实测删除模型/覆盖导出；Windows 预览像素级对齐未单独量测（烧录侧已验证）。
+- Windows 真机：1.1.2 的 UAC 权限修复已在用户机验证（force-grant/FIXED、ACL Users+用户 M、`WEIWEI_CHECK OK`、用户确认删除/导出正常）；Windows 预览代理接口已实测（H.264 直放/10-bit 7.7s）；Windows 预览像素级对齐未单独量测（烧录侧已验证）。
 - Android `libmat.so`（onnxruntime-genai 0.20）仍为 4KB 页对齐；16KB 页设备上仅 Qwen 可能加载失败（FFmpeg/ASR 已 16KB 对齐）。
 - 原生文件夹选择器（Windows `IFileOpenDialog`）、WebView2 窗口交互、完整安装/卸载需在普通桌面点验；Windows 1.0 已由用户真实运行，1.1 沿用同一安装/窗口工程并新增存储页。
 - Windows 安装包/Android APK 未使用商业代码签名；无自动更新。

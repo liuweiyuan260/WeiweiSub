@@ -1,6 +1,6 @@
 # WeiweiSub Windows 客户端（C++20 / Win32 / WebView2）实现与验证
 
-> 版本 **1.1.1** · 2026-12-21（v1.1.1：目录权限修复 + 字幕样式对齐 Android 1.0.4；v1.1：存储路径可配置；v1.0 于 2026-12-18 交付）· 范围：`weiweiSub/windows/**`、`docs/WINDOWS.md`、`docs/screenshots/win-*`
+> 版本 **1.1.2** · 2026-12-25（v1.1.2：预览 /api/media/preview 修复 + UAC 权限修复；v1.1.1：样式对齐；v1.1：存储路径可配置）· 范围：`weiweiSub/windows/**`、`docs/WINDOWS.md`、`docs/screenshots/win-*`
 > 共享 Web UI（`weiweiSub/web/**`，由 web-ui 交付）原样打进安装包，C++ 宿主通过 `http://127.0.0.1:<随机端口>/` 提供本机 API 与静态资源，并用 WebView2 内嵌显示（无浏览器、无地址栏）。
 
 ---
@@ -9,8 +9,8 @@
 
 | 交付物 | 路径 | 说明 |
 | --- | --- | --- |
-| Windows 安装包 | `windows/dist/WeiweiSub-Setup-1.1.1.exe`（并复制到 `deliverables/`） | Inno Setup 6.4.3；中/英向导、安装目录可选；内置 Qwen3.5-0.8B、FFmpeg、sherpa-onnx、ORT/GenAI 运行时；ASR 模型应用内下载；v1.1 存储路径可配置。旧 `WeiweiSub-Setup-1.0.0.exe` 留在 `windows/dist/` 供回退 |
-| 安装包校验 | `windows/dist/WeiweiSub-Setup-1.1.1.sha256` | SHA-256 `2f009f22……`（647,492,044 B（617.5 MiB）） |
+| Windows 安装包 | `windows/dist/WeiweiSub-Setup-1.1.2.exe`（并复制到 `deliverables/`） | Inno Setup 6.4.3；中/英向导、安装目录可选；内置 Qwen3.5-0.8B、FFmpeg、sherpa-onnx、ORT/GenAI 运行时；ASR 模型应用内下载；v1.1 存储路径可配置。旧 `WeiweiSub-Setup-1.0.0.exe` 留在 `windows/dist/` 供回退 |
+| 安装包校验 | `windows/dist/WeiweiSub-Setup-1.1.2.sha256` | SHA-256 `1a6cd3c1…`（647,503,461 B） |
 | 可运行程序（staging，即安装后布局） | `windows/dist/app/` | `WeiweiSub.exe`（1,936,384 B）、`WebView2Loader.dll`、`web/`、`resources/` |
 | 源码 | `windows/src/` | 9 个 C++20 翻译单元（含 v1.1 `storage.cpp`）+ 头文件（见 §2） |
 | 构建脚本 | `windows/build.ps1`、`windows/installer/build_installer.ps1`、`windows/scripts/make_icon.py` | 编译 + staging + 安装包 |
@@ -264,9 +264,9 @@ Webview 补丁（`windows/third/webview/.../win32_edge.hh`）：`embed()` 的 us
 
 ---
 
-## 6. 安装包（v1.1.1）
+## 6. 安装包（v1.1.2）
 
-- 工具：Inno Setup 6.4.3（ISCC.exe），脚本 windows/installer/WeiweiSub.iss，输出 windows/dist/WeiweiSub-Setup-1.1.1.exe（#define MyAppVersion "1.1.1"，DisableDirPage=no 安装目录页始终显示）。
+- 工具：Inno Setup 6.4.3（ISCC.exe），脚本 windows/installer/WeiweiSub.iss，输出 windows/dist/WeiweiSub-Setup-1.1.2.exe（#define MyAppVersion "1.1.2"，DisableDirPage=no 安装目录页始终显示）。
 - 安装到用户所选目录（默认 {localappdata}\\Programs\\WeiweiSub，**按用户，无需管理员**，PrivilegesRequired=lowest）；AppId 固定 GUID（1.0→1.1 覆盖升级，保留 %LOCALAPPDATA%\\WeiweiSub 与用户目录数据）；MinVersion=10.0.17763、ArchitecturesAllowed=x64compatible；AppMutex=Local\\WeiweiSub.SingleInstance + CloseApplications=yes；RestartApplications=no。
 - 向导：WizardStyle=modern，**英文 + 简体中文**（windows/installer/langs/ChineseSimplified.isl 随包 → app\langs\）；启动时检查 WebView2 Runtime 注册表项，缺失给中文提示但不阻止安装。
 - 开始菜单：WeiweiSub、卸载 WeiweiSub；可选桌面快捷方式（默认不勾选）；图标 
@@ -403,4 +403,36 @@ deliverables\WeiweiSub-Setup-1.0.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART 
 - 安装包：647,492,044 B（617.5 MiB），SHA-256 `2f009f22687e71d58634d36aa05c7de0a15aae7ca3d6c7983c0e4b1e72947dc1`；innoextract 含 `Fix-Permissions.cmd`；`InstallLocation` 升级为 1.1.1。
 - 权限修复：D:\WeiweiSub ACL 已确认缺 DELETE；`--repair-permissions` 在可写目录成功路径验证；
   DSH 工具会话为 Low 完整性，无法代替普通用户验证 D:\ 写入，需安装 1.1.1 允许 UAC 后实测删除模型/覆盖导出。
+
+## 13. v1.1.2：预览 404 修复 + UAC 权限修复（2026-12-25，Release v1.1.3）
+
+### 13.1 预览 `/api/media/preview` 404
+- 复现：运行中的 1.1.1（127.0.0.1:2263）`POST /api/media/preview` → 404「接口不存在」；
+  共享前端 afterStudioRender/renderStylePage 无条件调用；Android 1.0.4 有接口而 Windows 无。
+- 修复：`media.cpp` probeMedia 增加 videoCodec/pixFmt/needsPreviewProxy；`api.cpp` 新增
+  `POST /api/media/preview`：H.264 8-bit 直返原文件；10-bit/HEVC/HDR 生成 1280×720 H.264 代理
+  （libx264 veryfast crf23 + AAC 160k，`cache/previews/pv_<fnv>.mp4`，.part 原子改名，缓存按
+  path+size+mtime）；原片不动。
+- 验证：H.264 样本立即 `needed:false`；Pocket 4P 10-bit 16.78s → job 7.7s，代理 2,806,636 B，
+  H.264 High 1280×720 1167kbps + AAC 48k 160k；/media HEAD 200、Range 206；重复命中缓存。
+
+### 13.2 UAC 后仍无法删除/保存
+- 复现：ACL `Users:(OI)(CI)(RX,W)` 无 DELETE；残留 `.weiwei-write-test-*.tmp`（owner=tangliming）；
+  日志 18:07:44 UAC helper 4 次 `acl repair: OK`、无 grant；ACL 未变。根因：提权 helper 自测
+  （Administrators Full）永远通过 → 跳过授权；另修 icacls 失败仍 exit 0 与
+  GetEffectiveRightsFromAclW 误算 Administrators 组。
+- 修复：forceGrant 总是对四个配置目录 `icacls /grant <target>:(OI)(CI)M /T` +
+  `*S-1-5-32-545:(OI)(CI)M /T`；`--target-user` 由安装器 `{username}` / Fix-Permissions /
+  自动提权传入；ACE 级 verifyUserCanModify（只计 target/Users/Authenticated Users/Everyone，
+  忽略 Administrators/SYSTEM，递归要求 DELETE，不误判 icacls 退出码）；管理员运行应用也自动
+  force-grant；`--check-permissions` 只读诊断；`Fix-Permissions.cmd` 更新。
+- 本机最终验收：安装 1.1.2 + 允许 UAC → `force-grant`/`FIXED (force-grant)` ×4（8/3/8/3）；
+  `D:\WeiweiSub\models` ACL 出现 `Users:(OI)(CI)(M)` 与 `tangliming:(OI)(CI)(M)`；
+  `--check-permissions` → `WEIWEI_CHECK OK`；用户确认普通运行删除模型/保存导出正常。
+- 范围：只改 settings.json 当前四个存储目录及内容，不改父目录根/安装目录/任意其他目录；一次 UAC。
+
+### 13.3 构建
+- `WeiweiSub-Setup-1.1.2.exe` 647,503,461 B / SHA-256 `1a6cd3c19c483d9c3a537128098030e004c7d989ce3284fba0081b16f0fbf6f1`；
+  innoextract 40 entries，含 Fix-Permissions.cmd；WeiweiSub.exe 1,986,048 B；版本 1.1.2。
+- Android 1.0.4 不变；Release v1.1.3 同时包含。
 

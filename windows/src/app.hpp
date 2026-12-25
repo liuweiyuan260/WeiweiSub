@@ -17,7 +17,7 @@
 namespace ww {
 
 constexpr const char *kAppName = "WeiweiSub";
-constexpr const char *kVersion = "1.1.1";
+constexpr const char *kVersion = "1.1.2";
 
 // v1.1 storage constants (docs/API.md §7). Threshold is 8 GiB per contract;
 // WEIWEISUB_LOW_SPACE_THRESHOLD_BYTES overrides it for tests only.
@@ -138,6 +138,8 @@ struct App {
   bool noWebview = false;
   bool verbose = false;
   bool repairPermissionsOnly = false;  // --repair-permissions (one-time ACL repair)
+  bool checkPermissionsOnly = false;   // --check-permissions (read-only ACL report)
+  std::string targetUser;              // --target-user: account to grant Modify to
 
   std::string exeDir;
   std::string resDir;
@@ -267,7 +269,14 @@ bool saveStorageSettings(App &app, std::string *err);
 bool storageNeedsRepair(const App &app);
 // Best-effort: ensure dirs exist, test write+delete, grant current user Modify
 // (icacls) where needed. Returns true if all dirs are writable+deletable.
-bool repairStoragePermissions(App &app, std::string *detail);
+// forceGrant=true is used by the elevated helper: an elevated token can always
+// write/delete, so testing with it would wrongly report "OK" and grant nothing.
+// In that mode we always grant Modify to the target user (and Users), then
+// treat icacls success as the result.
+bool repairStoragePermissions(App &app, std::string *detail, bool forceGrant = false);
+// Read-only report: does each configured dir grant the target (normal) user
+// DELETE? Used by --check-permissions and for post-repair diagnostics.
+bool verifyStoragePermissions(App &app, std::string *report);
 long long lowSpaceThresholdBytes();
 bool getVolumeSpace(const std::string &path, long long *freeBytes,
                     long long *totalBytes);

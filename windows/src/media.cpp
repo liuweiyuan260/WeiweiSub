@@ -61,6 +61,37 @@ static bool parseResolution(const std::string &line, int &w, int &h) {
   return false;
 }
 
+// "Video: h264 (High) (avc1 / 0x31637661), yuv420p(tv, bt709), 1920x1080..."
+// -> "h264" / "hevc" / "vp9" / "av1"; pix_fmt from the token after the codec
+// detail (10-bit variants checked before 8-bit because "yuv420p" is a prefix).
+static std::string parseVideoCodec(const std::string &line) {
+  size_t p = line.find("Video:");
+  if (p == std::string::npos) return "";
+  p += 6;
+  while (p < line.size() && (line[p] == ' ' || line[p] == '\t')) p++;
+  size_t e = p;
+  while (e < line.size() && line[e] != ' ' && line[e] != ',' && line[e] != '(' &&
+         line[e] != '\t')
+    e++;
+  return lowerAscii(line.substr(p, e - p));
+}
+
+static std::string parsePixFmt(const std::string &line) {
+  std::string l = lowerAscii(line);
+  static const char *known[] = {
+      "yuv420p10le", "yuv420p10be", "yuv422p10le", "yuv422p10be",
+      "yuv444p10le", "yuv444p10be", "yuv420p12le", "yuv420p12be",
+      "p010le",      "p010be",      "p016le",      "p016be",
+      "yuv420p",     "yuvj420p",    "yuv422p",     "yuvj422p",
+      "yuv444p",     "yuvj444p",    "nv12",        "nv21",
+      "rgb24",       "bgr24",       "rgba",        "bgra",
+      "yuv420p10",   "yuv422p10",   "yuv444p10"};
+  for (const char *k : known) {
+    if (l.find(k) != std::string::npos) return k;
+  }
+  return "";
+}
+
 Json probeMedia(const std::string &path, const std::string &ffmpeg,
                 std::string *err) {
   if (!fileExists(path)) {
@@ -89,6 +120,7 @@ Json probeMedia(const std::string &path, const std::string &ffmpeg,
   bool hasVideo = false, hasAudio = false;
   int width = 0, height = 0;
   bool videoIsAttachedPic = false;
+  std::string videoCodec, pixFmt;
   for (const auto &line : split(out, '\n')) {
     std::string l = trim(line);
     if (durationMs < 0 && l.find("Duration:") != std::string::npos) {
@@ -106,6 +138,8 @@ Json probeMedia(const std::string &path, const std::string &ffmpeg,
             width = w;
             height = h;
           }
+          if (videoCodec.empty()) videoCodec = parseVideoCodec(l);
+          if (pixFmt.empty()) pixFmt = parsePixFmt(l);
         } else {
           videoIsAttachedPic = true;
         }
@@ -131,6 +165,14 @@ Json probeMedia(const std::string &path, const std::string &ffmpeg,
   m["hasVideo"] = hasVideo;
   m["hasAudio"] = hasAudio;
   m["ext"] = lowerAscii(pathExt(path));
+  m["videoCodec"] = videoCodec;
+  m["pixFmt"] = pixFmt;
+  // WebView2/Chromium can play plain 8-bit H.264 directly. HEVC/10-bit/HDR and
+  // other codecs may report metadata but never draw a frame, so they need the
+  // H.264 proxy (same policy as Android 1.0.4; /api/media/preview).
+  bool direct = hasVideo && videoCodec == "h264" &&
+                (pixFmt.empty() || pixFmt == "yuv420p" || pixFmt == "yuvj420p");
+  m["needsPreviewProxy"] = hasVideo && !direct;
   return m;
 }
 
